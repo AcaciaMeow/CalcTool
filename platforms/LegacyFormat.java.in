@@ -1,0 +1,14 @@
+@Shadow @Final protected java.util.List<String> commandUsage;
+
+    @Inject(method="formatChat",at=@At("HEAD"),cancellable=true)
+    private void calctool$format(String visible,int offset,CallbackInfoReturnable<String> cir) {
+        if (Game.bridge().local(input.getValue())) cir.setReturnValue(visible);
+    }
+
+    @Inject(method="updateUsageInfo",at=@At("HEAD"),cancellable=true)
+    private void calctool$usage(CallbackInfo ci) {
+        if (Game.bridge().local(input.getValue())) {
+            commandUsage.clear();
+            ci.cancel();
+        }
+    }

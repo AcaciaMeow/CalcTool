@@ -1,0 +1,60 @@
+package ca.calctool.hooks;
+
+import ca.calctool.client.Game;
+import ca.calctool.platform.ChatBridge;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.components.EditBox;
+import org.spongepowered.asm.mixin.*;
+import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.callback.*;
+
+@Mixin(ChatScreen.class)
+public abstract class ChatMixin {
+    @Shadow protected EditBox input;
+    @SUGGEST_FIELD@
+    @LEGACY_FORMAT@
+
+    @Inject(method="insertText",at=@At("HEAD"),cancellable=true)
+    private void calctool$navigate(String text,boolean replace,CallbackInfo ci){
+        if(replace && Game.bridge().navigate(text)) ci.cancel();
+    }
+
+    @Inject(method="keyPressed",at=@At("HEAD"),cancellable=true)
+    private void calctool$key(@KEY_ARGS@, CallbackInfoReturnable<Boolean> cir) {
+        boolean tab = @TAB@;
+        if (!tab && !(@CONFIRM@)) return;
+        ChatBridge bridge = Game.bridge();
+        String text = input.getValue();
+        if (!tab) {
+            if (bridge.submit(text)) {
+                Game.history(text);
+                input.setValue("");
+                ((ChatScreen)(Object)this).onClose();
+                cir.setReturnValue(true);
+            }
+            return;
+        }
+        int cursor = input.getCursorPosition();
+        String next = bridge.tab(text, cursor, @SHIFT@, @BUSY@);
+        if (next != null) {
+            if (next.length() <= 256) {
+                input.setValue(next);
+                input.setCursorPosition(bridge.cursor());
+                input.setHighlightPos(bridge.cursor());
+            }
+            cir.setReturnValue(true);
+        } else if (bridge.local(text)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method="@RENDER@",at=@At("TAIL"))
+    private void calctool$render(@RENDER_ARGS@CallbackInfo ci) {
+        Game.paint(input, ((ChatScreen)(Object)this).width @PASS@, @BUSY@);
+    }
+
+    @Inject(method="removed",at=@At("HEAD"))
+    private void calctool$removed(CallbackInfo ci) {
+        Game.bridge().close();
+    }
+}

@@ -1,0 +1,26 @@
+package ca.calctool.hooks;
+import org.spongepowered.asm.mixin.*;
+import ca.calctool.client.Game;
+import net.minecraft.client.gui.screens.ChatScreen;
+import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.callback.*;
+@Mixin(net.minecraft.client.gui.components.CommandSuggestions.class)
+public abstract class SuggestionsMixin implements Game.Pending {
+    @Shadow private java.util.concurrent.CompletableFuture<?> pendingSuggestions;
+    public boolean calctool$busy() { return Game.busy(pendingSuggestions); }
+
+    @Shadow @Final private net.minecraft.client.gui.components.EditBox input;
+    @Shadow @Final private net.minecraft.client.gui.screens.Screen screen;
+
+    @Inject(method="formatChat",at=@At("HEAD"),cancellable=true)
+    private void calctool$format(String visible,int offset,CallbackInfoReturnable<@FORMAT@> cir) {
+        if (screen instanceof ChatScreen && Game.bridge().local(input.getValue()))
+            cir.setReturnValue(@PLAIN@);
+    }
+
+    @Inject(method="@RENDER@",at=@At("HEAD"),cancellable=true)
+    private void calctool$suggestions(CallbackInfo ci) {
+        if (screen instanceof ChatScreen && Game.bridge().hideSuggestions(input.getValue(),input.getCursorPosition()))
+            ci.cancel();
+    }
+}

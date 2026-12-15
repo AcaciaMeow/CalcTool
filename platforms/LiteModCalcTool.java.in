@@ -1,0 +1,7 @@
+package ca.calctool.client;
+public final class LiteModCalcTool implements com.mumfrey.liteloader.LiteMod {
+    public String getName(){return "Calc Tool";}
+    public String getVersion(){return "@VERSION@";}
+    public void init(java.io.File dir){}
+    public void upgradeSettings(String version,java.io.File dir,java.io.File old){}
+}

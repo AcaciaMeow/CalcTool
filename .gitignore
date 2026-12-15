@@ -1,0 +1,26 @@
+# Local settings, generated packages and tests
+/deploy/instances.txt
+/deploy/*.lock
+/build/
+/dist/
+/logs/
+/release/
+*.log
+*.zip
+*.class
+*.litemod
+__pycache__/
+*.py[cod]
+.env
+.env.*
+.vscode/
+.idea/
+*.iml
+Thumbs.db
+.DS_Store
+.gradle/
+out/
+run/
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+/docs/CalcTool-重写方案-定稿.md

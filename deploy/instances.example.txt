@@ -1,0 +1,10 @@
+# Copy to instances.txt, then change root and the paths relative to it.
+source=..\dist
+root=..\test-clients
+backup=..\build\CalcTool-backups
+# Minecraft version | loader | mods directory
+1.12.2 | dual | 1.12.2 Forge LiteLoader\mods
+1.14.4 | fabric | 1.14.4 Fabric\mods
+1.21.11 | fabric | 1.21.11 Fabric\mods
+# 1.20.1 | forge | 1.20.1 Forge\mods
+# 1.21.1 | neoforge | 1.21.1 NeoForge\mods
