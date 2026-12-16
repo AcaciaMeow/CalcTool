@@ -1,0 +1,71 @@
+import groovy.json.JsonSlurper
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+
+// Each compile task pulls only its own inputs. The cache survives a clean build.
+def cache = file('.gradle/minecraft')
+def offline = gradle.startParameter.offline
+def liteLoader = providers.gradleProperty('liteLoader').orElse(providers.environmentVariable('LITELOADER_JAR'))
+def artifactsByName = [:]
+
+ext.fileDigest = { File source, String algorithm ->
+    def digest = MessageDigest.getInstance(algorithm)
+    source.withInputStream { input ->
+        new java.security.DigestInputStream(input, digest).transferTo(OutputStream.nullOutputStream())
+    }
+    digest.digest().encodeHex().toString()
+}
+
+def registerArtifact = { String filename, String url, String hash, String algorithm ->
+    def destination = new File(cache, filename)
+    def prepare = tasks.register('prepare_' + filename.replaceAll(/[^a-zA-Z0-9]/, '_')) {
+        inputs.property('digest', hash)
+        outputs.file(destination)
+        doLast {
+            if (destination.isFile() && fileDigest(destination, algorithm) == hash) return
+            Files.createDirectories(cache.toPath())
+            def pending = Files.createTempFile(cache.toPath(), filename, '.part')
+            try {
+                if (filename == 'lite.jar') {
+                    if (!liteLoader.present) {
+                        throw new GradleException('Supply -PliteLoader=/path/to/liteloader-1.12.2-SNAPSHOT.jar or set LITELOADER_JAR')
+                    }
+                    Files.copy(rootProject.file(liteLoader.get()).toPath(), pending, StandardCopyOption.REPLACE_EXISTING)
+                } else {
+                    if (offline) throw new GradleException("Missing or invalid offline dependency: $destination")
+                    logger.lifecycle("Downloading $filename")
+                    def connection = new URI(url).toURL().openConnection()
+                    connection.connectTimeout = 30000
+                    connection.readTimeout = 120000
+                    connection.inputStream.withCloseable { stream ->
+                        Files.copy(stream, pending, StandardCopyOption.REPLACE_EXISTING)
+                    }
+                }
+                if (fileDigest(pending.toFile(), algorithm) != hash) {
+                    throw new GradleException("$algorithm mismatch for $filename")
+                }
+                Files.move(pending, destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                Files.deleteIfExists(pending)
+            }
+        }
+    }
+    artifactsByName[filename] = files(destination).builtBy(prepare)
+}
+
+new JsonSlurper().parse(file('gradle/dependencies.lock.json')).each { filename, spec ->
+    registerArtifact(filename, spec.url, spec.sha256, 'SHA-256')
+}
+subprojects.each { p ->
+    ['jar': p.mcConfig.client_sha1, 'txt': p.mcConfig.client_mappings_sha1].each { ext, hash ->
+        if (hash) registerArtifact("${p.name}.$ext", "https://piston-data.mojang.com/v1/objects/$hash/client.$ext", hash, 'SHA-1')
+    }
+}
+ext.locked = { Object... filenames ->
+    files(filenames.collect { filename ->
+        def dependency = artifactsByName[filename.toString()]
+        if (!dependency) throw new GradleException("No checksum for $filename")
+        dependency
+    })
+}

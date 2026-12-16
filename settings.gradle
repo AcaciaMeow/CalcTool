@@ -1,0 +1,14 @@
+import groovy.json.JsonSlurper
+
+rootProject.name = 'CalcTool'
+
+def versions = new JsonSlurper().parse(file('settings.json')).versions
+if (!versions || versions.toSet().size() != versions.size()) {
+    throw new GradleException('settings.json must list each supported Minecraft version once')
+}
+versions.each { mc ->
+    if (!(mc ==~ /\d+\.\d+(\.\d+)?/)) throw new GradleException("Invalid Minecraft version: $mc")
+    include(":$mc")
+    project(":$mc").projectDir = file("versions/$mc")
+    project(":$mc").buildFileName = '../../common.gradle'
+}

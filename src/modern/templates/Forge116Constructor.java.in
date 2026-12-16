@@ -1,0 +1,9 @@
+public CalcTool() {
+        net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(
+            net.minecraftforge.fml.ExtensionPoint.DISPLAYTEST,
+            () -> org.apache.commons.lang3.tuple.Pair.of(
+                () -> net.minecraftforge.fml.network.FMLNetworkConstants.IGNORESERVERONLY,
+                (version, remote) -> true
+            )
+        );
+    }

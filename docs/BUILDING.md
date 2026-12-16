@@ -1,76 +1,76 @@
-# 编译与移植
+# 构建与移植 CalcTool
 
-本次采用 PowerShell 7 和 JDK 27 的 javac、jar、java。核心以 --release 8 编译。使用已缓存依赖时可直接运行 build.ps1。全新工作区需先准备依赖，LiteLoader 需提供本地的 1.12.2-SNAPSHOT 开发库。没有将游戏、加载器或第三方依赖打入源码包。首次下载可选参数 -Proxy http://proxy.example.org:8080，只对下载命令生效。
+[首页](../README.md) · [测试记录](TESTING.md) · [更新测试客户端](DEPLOYMENT.md)
 
-```powershell
-./build.ps1 -TestOnly
-./deps.ps1 -LiteLoader '路径/liteloader-1.12.2-SNAPSHOT.jar'
-./build.ps1 -All
-./build.ps1 -Minecraft 1.20.1
-./build.ps1 -Loader neoforge
-./build.ps1 -Minecraft 1.16.5 -Loader fabric
-```
+## 环境
 
-deps.ps1 与 tools/deps.lock.json 固定依赖。-Record 只供维护者在确认库来源后更新校验值。fetch.ps1 按 Mojang 版本清单校验客户端和映射的 SHA-1。当前机器使用了本地游戏库缓存和官方仓库，未经空缓存全量下载复测。
+- 使用 JDK 25、26 或 27 运行仓库内的 Gradle 9.9.4 Wrapper。各版本的编译目标由 `versions/<游戏版本>/gradle.properties` 中的 `java_release` 决定。
+- 只有构建 1.12.2 LiteLoader 时才需要本地的 `liteloader-1.12.2-SNAPSHOT.jar`。所需文件的 SHA-256 见依赖锁中的 `lite.jar`。设置环境变量 `LITELOADER_JAR`，也可以在命令末尾加 `"-PliteLoader=完整路径"`。
+- 第一次运行时，Wrapper 下载 Gradle。构建按需把游戏与依赖缓存到 `.gradle/minecraft/`。校验值来自各版本的配置和 [依赖锁](../gradle/dependencies.lock.json)。缓存齐备后可以加 `--offline`。
 
-## 代码路径
+## 常用命令
 
-- src/main/java/ca/calctool 下的 math、text、config、command、platform 为 Java 8 共享代码。ChatBridge.Client 提供世界数据、聊天与提示，Canvas 负责界面绘制。预览使用独立运算环境，50 ms 防抖，100 ms 协作式预算。Tab 和本地命令仍同步执行，求值预算并非强制中断。
-- platforms 里是各平台 Java 模板。build.ps1 按游戏签名选择绘制、按键、文本、命令及加载器元数据，legacy.ps1 单独生成 1.12.2 两种入口。普通聊天命令补全不依赖 Fabric API。添加新版本时，先核对 ChatScreen、输入框、文本组件与聊天历史方法签名。
-- tools/Names.java 用 ASM、srgutils 生成仅供 javac 的签名 JAR，并将适配器与 Mixin 目标转换到发布环境符号。禁止把签名 JAR 或 build/deps 当作游戏模组。中间文件保存在 build，安装文件在 dist。修改映射时请用新缓存验证。
-- 新版构建脚本取代原有单版 Gradle 工程。无须运行旧的 gradle build。各版本的映射表、游戏库和工具链不在 dist 内。
-
-## 加载验证
-
-smoke.ps1 是本地集成测试，要求 Windows、JDK 安装位置与本机类似，以及已有独立的 Fabric 启动器实例。仅读取版本 JSON 和 libraries，测试在工作区 build/smoke-* 生成独立环境。它调用 Knot.init 后加载聊天类，检查 ChatScreen 的按键、帮助导航、绘制、关闭以及命令着色处理方法的注入，初始化 ChatBridge，使用模拟画布检查命令尾空格、Tab 前后的三行输出，并测试斜杠命令的按键分流，不打开 Minecraft 窗口。26.1、26.1.1、26.2 使用 26.1.2 实例的依赖列表和各自正式版游戏 JAR。1.17.1 用 Java 17 测试，编译目标 16。
+在仓库根目录执行。以下使用 PowerShell，macOS 和 Linux 将 `.\gradlew.bat` 换为 `./gradlew`。使用类 Unix 系统时可以用 `export LITELOADER_JAR=/path/to/liteloader-1.12.2-SNAPSHOT.jar` 设置本地库。
 
 ```powershell
-./smoke.ps1 -Instances '本机实例根目录' -Version '1.14.4,1.15.2,1.16.5'
-./smoke.ps1 -Instances '本机实例根目录' -Version '1.14.4,1.15.2,1.16.5' -NewLoader
-./links.ps1
+.\gradlew.bat targets                  # 列出所有目标及任务名
+.\gradlew.bat test                     # 运行快速检查
+.\gradlew.bat :1.20.1:buildFabric      # 只构建指定版本的 Fabric 包
+.\gradlew.bat :1.20.1:build            # 构建该版本的所有加载器
+.\gradlew.bat buildNeoforge            # 构建所有支持 NeoForge 的版本
+
+$env:LITELOADER_JAR = 'D:\libs\liteloader-1.12.2-SNAPSHOT.jar'
+.\gradlew.bat buildAndGather           # 全部目标与测试
+.\gradlew.bat bundle                   # 另生成含说明与校验清单的 ZIP
 ```
 
-links.ps1 依赖完整构建和全版本 Fabric 缓存。它检查游戏字段与方法名、描述符、Shadow 字段、注入目标。Forge、NeoForge 与 LiteLoader 仍需各自的实际启动与联机测试。
+单独构建的文件在 `build/versions/<游戏版本>/libs/`。完整执行 `buildAndGather` 或 `build` 后，从 `dist/` 取安装包及 `SHA256SUMS.txt`。`bundle` 的 ZIP 在 `build/gradle/distributions/`。单目标构建不会刷新 `dist/`，批量更新前请运行完整构建。
 
-## 语言资源
+`clean` 会清理 Gradle 的工作目录，保留下载缓存、上次汇总的 `dist/` 和本地更新器备份。构建本身不会向游戏实例安装文件。
 
-`src/main/resources/assets/calctool/lang/*.json` 是翻译源。通用代码调用 `Lang.tr`，客户端适配层绑定原版 I18n。新译文直接添加 JSON。构建时会为 1.12.2 生成相应的 UTF-8 .lang，其他版本保留 JSON。发布前执行以下检查。
+## 如何定位代码
+
+[settings.json](../settings.json) 列出游戏版本。[settings.gradle](../settings.gradle) 为每个版本注册一个 Gradle 子项目，共用 [common.gradle](../common.gradle)。根目录的 [gradle.properties](../gradle.properties) 维护模组版本，打包名称和加载器元数据从这里读取。
+
+| 位置 | 负责的内容 |
+| --- | --- |
+| [src/main/java](../src/main/java/ca/calctool) | Java 8 共享核心。`math` 求值，`text` 处理按键与预览，`command` 解析命令，`config` 读写配置 |
+| [ChatBridge](../src/main/java/ca/calctool/platform/ChatBridge.java) | 连接客户端、聊天会话与绘制接口 |
+| [src/legacy](../src/legacy) | 1.12.2 的 Forge 事件、LiteLoader 入口和聊天 Mixin |
+| [src/modern](../src/modern) | 1.14.4 起的 Java 模板和加载器描述 |
+| [gradle/adapters.gradle](../gradle/adapters.gradle) | 按游戏 API 选择输入事件、文本组件、坐标与渲染调用 |
+| [src/tools/java](../src/tools/java) | `Names` 生成签名和转换运行时名称，`LinkCheck` 校验成品引用 |
+| [src/test](../src/test) · [src/integrationTest](../src/integrationTest) | 独立测试、游戏类与加载器测试。游戏内的 `/c testcases` 保留在共享核心 |
+
+## 增加游戏版本
+
+1. 在 [versions](../versions) 下复制相近版本的目录，修改目录名并加入 `settings.json`。例如 [1.16.5](../versions/1.16.5/gradle.properties) 同时支持 Fabric 与 Forge，[26.1.2](../versions/26.1.2/gradle.properties) 同时支持 Fabric 与 NeoForge。
+2. 更新 `loaders`、Java 目标、资源包格式、客户端校验值及对应加载器版本。游戏校验值取自 Mojang 版本清单中该版本的 `downloads.client` 和可选的 `downloads.client_mappings`。资源格式有主、次版本时写成 `104,0` 这样的两个整数。
+3. 旧版本按加载器补齐 intermediary 或 MCP 映射，更新 [依赖锁](../gradle/dependencies.lock.json) 中相应的 URL 与 SHA-256。只有在该版本开始变更签名时，才需要修改模板或适配条件。
+4. 先执行单版本构建，核对 `build/versions/<游戏版本>/generated/` 内的生成源码。再执行全量构建，检查 Tab、左右 Shift、回车、点击帮助、命令历史、聊天补全与坐标分享。
+
+### 验证范围
+
+`test` 只需要 JDK 和 Gradle，不下载客户端。每个版本的 `build` 还会验证成品的游戏引用、Shadow 字段和注入目标。26.x Fabric 自动执行按键检查。
 
 ```powershell
-./build.ps1 -All
-./tools/LanguagePacks.ps1 -Version 5.0.0-alpha.9
-./tests/resource-packs.ps1 -InstanceJson '本机26.4 Fabric实例的版本JSON文件路径'
+.\gradlew.bat testKeys                 # 全部 26.x 按键
+.\gradlew.bat :26.3:testKeys           # 只测一个版本
+.\gradlew.bat translationKit           # 校验全部包内语言，生成资源包模板 ZIP
 ```
 
-Localization.java 检查键名、占位符、语言回退、函数帮助覆盖和示例值。ResourcePacks.java 使用实际 26.4 客户端类，在 build 下创建临时资源包，测试覆盖、局部翻译、英文回退和重新切换。只把原版语言文件放进测试目录，不把它放进发布包。
-
-
-1.12.2 编译阶段使用游戏自带的 authlib 1.5.25 读取在线玩家名，依赖清单和锁定哈希已包含该库。后续版本使用原版在线玩家建议接口。1.19.4 起的目标版本使用连接的 sendCommand 方法发送私聊，较早版本走带斜杠的聊天命令。移植时请同时检查补全接口和命令签名流程。
-
-## 按键回归
-
-运行 `./tests/keys.ps1` 检查 26.x 的客户端 Fabric 包。它用各版本游戏 JAR 的 KeyEvent、InputConstants 和发布包里的 ChatMixin 处理方法，模拟窗口组件与聊天输出。还会调用 insertText 注入方法检查帮助导航、示例回填和聊天历史。用 `./tests/keys.ps1 -Versions 26.3` 可只测一个版本。运行前先构建对应包。构建新版本时需同时检查主键盘回车、小键盘回车、Tab 和左右 Shift。
-
-## Forge 资源包回归检查
-
-完成全版本构建后，在 PowerShell 中执行以下命令。传入本机包含对应游戏依赖的 libraries 目录。
+下面是可选的 Windows 集成检查。需要 PowerShell 7、已有启动器实例以及各版本对应的 JDK。脚本使用独立工作目录，不启动图形窗口。`Test-Fabric.ps1` 默认读取 `$env:ProgramFiles/Java` 下的 `dragonwell-8`、`zulu17`、`zulu21` 和 `zulu25`，可用 `-JavaRoot` 指向另一个包含同名目录的安装根目录。
 
 ```powershell
-./tests/forge-packs.ps1 -Libraries '本机模组端/libraries'
+$clients = 'D:\游戏实例'
+./src/integrationTest/Test-Fabric.ps1 -Instances $clients
+./src/integrationTest/Test-Fabric.ps1 -Instances $clients -NewLoader
+./src/integrationTest/Test-ForgePacks.ps1 -Libraries "$clients/模组端/libraries"
+./src/integrationTest/Test-ResourcePacks.ps1 -InstanceJson "$clients/高版本/versions/26.4 Fabric/26.4 Fabric.json"
 ```
 
-脚本核对 1.16.5、1.18.2 和 1.20.1 三个成品包根目录的 pack.mcmeta、游戏资源格式和 Mixin 最低版本，并调用各版游戏的 FilePackResources 读取元数据。1.18.2 还检查 Forge 分开的资源和数据格式。加上 -Previous 指向仅包含旧版同名目标 JAR 的目录，可以验证这些旧包确实缺少元数据。
+`Test-Fabric.ps1` 可加 `-Version '1.16.5,1.18.2'` 缩小范围。默认按 `<版本号> Fabric.json` 查找实例，26.1、26.1.1、26.2 复用 26.1.2 的依赖表，游戏 JAR 仍按版本读取。`-NewLoader` 用 1.18.2 实例的加载器测试原本使用旧 Loader 的三个目标。Forge 检查读取与 `libraries/` 同级的 `versions/<版本号> Forge/`。
 
-## Windows 测试客户端更新器
+## 从旧版构建脚本迁移
 
-将 [配置模板](../deploy/instances.example.txt) 复制为 `deploy/instances.txt`，修改 `root` 和实例行。每行指定游戏版本、加载器和已有的 mods 目录。`dual` 仅适用于 Forge 与 LiteLoader 共存的 1.12.2，会保留上次启用的加载器，首次默认启用 LiteLoader。只安装一个版本时请指定 `forge` 或 `liteloader`。
-
-先完成模组构建，再用 PowerShell 7 和 .NET Framework 编译更新器。
-
-```powershell
-./deploy/Build-Updater.ps1
-./build/CalcToolUpdater.exe --dry-run --no-wait
-./deploy/Test-Updater.ps1
-```
-
-测试脚本使用临时实例和示例配置，需先构建全部版本。确认预览后关闭游戏，运行 `./build/CalcToolUpdater.exe`。安装前会校验 `dist/SHA256SUMS.txt` 并备份旧包。复制到项目外的 EXE 仍使用编译时的本机配置路径，移动项目后请重新编译或指定 `--config`。请勿分发个人更新器或实例清单。
+`build.ps1 -TestOnly` 对应 `gradlew test`，`build.ps1 -All` 对应 `gradlew buildAndGather`。依赖下载、静态引用检查、按键检查和语言包生成都已移入 Gradle。请勿把 `.gradle/`、签名 JAR 或中间类文件放进 `mods/`。

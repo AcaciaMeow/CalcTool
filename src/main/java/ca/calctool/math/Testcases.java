@@ -5,20 +5,10 @@ import static ca.calctool.Lang.tr;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * P0 自测：跑方案 §10 里能脱离 Minecraft 验证的用例。
- *
- * <pre>
- * javac -d out src/main/java/ca/calctool/math/*.java
- * java -cp out ca.calctool.math.Testcases
- * </pre>
- */
+/** The in-game /c testcases diagnostic. Each run owns its counters and environment. */
 public final class Testcases {
-
-    private static int passed;
-    private static int failed;
-    private static boolean verbose;
-    private static final List<String> failures = new ArrayList<String>();
+    private int passed;
+    private final List<String> failures = new ArrayList<>();
 
     private Testcases() {
     }
@@ -26,120 +16,101 @@ public final class Testcases {
     private static final class Case {
         final String expr;
         final String expected;
-        final boolean fraction;
 
-        Case(String expr, String expected, boolean fraction) {
+        Case(String expr, String expected) {
             this.expr = expr;
             this.expected = expected;
-            this.fraction = fraction;
         }
     }
 
-    public static void main(String[] args) {
-        System.out.println(runAll(true));
-        if (failed > 0) {
-            System.exit(1);
-        }
-    }
-
-    /**
-     * 跑一遍 §10 用例表，返回多行结果（第一行是"通过 X / Y"，之后是失败项）。
-     *
-     * <p>游戏内 {@code /c testcases} 用这个；开发环境用 {@link #main} 看逐条明细。
-     */
     public static String runAll() {
-        return runAll(false);
+        return new Testcases().run();
     }
 
-    private static String runAll(boolean verboseOutput) {
-        passed = 0;
-        failed = 0;
-        failures.clear();
-        verbose = verboseOutput;
+    private String run() {
         execute();
-        StringBuilder sb = new StringBuilder();
-        sb.append(tr("test.passed", passed, passed + failed));
+        StringBuilder sb = new StringBuilder(tr("test.passed", passed, passed + failures.size()));
         for (String f : failures) {
             sb.append('\n').append(f);
         }
         return sb.toString();
     }
 
-    private static void execute() {
+    private void execute() {
         Engine engine = new Engine(new Env(), Engine.AngleMode.AUTO);
 
         List<Case> decimals = new ArrayList<Case>();
-        // §10.1 四则与优先级
-        decimals.add(new Case("1+2", "3", false));
-        decimals.add(new Case("2*3+4", "10", false));
-        decimals.add(new Case("2+3*4", "14", false));
-        decimals.add(new Case("(2+3)*4", "20", false));
-        decimals.add(new Case("-2^2", "-4", false));
-        decimals.add(new Case("(-2)^2", "4", false));
-        decimals.add(new Case("2^3^2", "512", false));
-        decimals.add(new Case("2^-2", "0.25", false));
-        decimals.add(new Case("2^10", "1024", false));
-        decimals.add(new Case("1/3", "0.333333333333…", false));
-        decimals.add(new Case("0.1+0.2", "0.3", false));
-        decimals.add(new Case("1.5e-3", "0.0015", false));
-        decimals.add(new Case("10/4", "2.5", false));
-        decimals.add(new Case("-5/2", "-2.5", false));
-        decimals.add(new Case("1/3*3", "1", false));
-        decimals.add(new Case("0.5+0.5", "1", false));
-        decimals.add(new Case("2^100", "1267650600228229401496703205376", false));
+        // 四则与优先级
+        decimals.add(new Case("1+2", "3"));
+        decimals.add(new Case("2*3+4", "10"));
+        decimals.add(new Case("2+3*4", "14"));
+        decimals.add(new Case("(2+3)*4", "20"));
+        decimals.add(new Case("-2^2", "-4"));
+        decimals.add(new Case("(-2)^2", "4"));
+        decimals.add(new Case("2^3^2", "512"));
+        decimals.add(new Case("2^-2", "0.25"));
+        decimals.add(new Case("2^10", "1024"));
+        decimals.add(new Case("1/3", "0.333333333333…"));
+        decimals.add(new Case("0.1+0.2", "0.3"));
+        decimals.add(new Case("1.5e-3", "0.0015"));
+        decimals.add(new Case("10/4", "2.5"));
+        decimals.add(new Case("-5/2", "-2.5"));
+        decimals.add(new Case("1/3*3", "1"));
+        decimals.add(new Case("0.5+0.5", "1"));
+        decimals.add(new Case("2^100", "1267650600228229401496703205376"));
         // 隐式乘法
-        decimals.add(new Case("2 pi", "6.283185307180…", false));
-        decimals.add(new Case("2pi", "6.283185307180…", false));
-        decimals.add(new Case("2(3+4)", "14", false));
-        // §10.1 函数
-        decimals.add(new Case("sin(30)", "0.5", false));
-        decimals.add(new Case("cos(90)", "0", false));
-        decimals.add(new Case("tan(45)", "1", false));
-        decimals.add(new Case("sin(pi/6)", "0.5", false));
-        decimals.add(new Case("sin30", "0.5", false));
-        decimals.add(new Case("asin0.5", "30", false));
-        decimals.add(new Case(".5+1", "1.5", false));
-        decimals.add(new Case("sin0.5", "0.008726535498…", false));
-        decimals.add(new Case("sqrt(16)", "4", false));
-        decimals.add(new Case("sqrt(2)", "1.414213562373…", false));
-        decimals.add(new Case("cbrt(-27)", "-3", false));
-        decimals.add(new Case("log(100,10)", "2", false));
-        decimals.add(new Case("log(1000)", "3", false));
-        decimals.add(new Case("ln(1)", "0", false));
-        decimals.add(new Case("gcd(12,18)", "6", false));
-        decimals.add(new Case("lcm(4,6)", "12", false));
-        decimals.add(new Case("clamp(150,0,100)", "100", false));
-        decimals.add(new Case("round(2.5)", "3", false));
-        decimals.add(new Case("round(-2.5)", "-3", false));
-        decimals.add(new Case("5!", "120", false));
-        decimals.add(new Case("hypot(3,4)", "5", false));
-        // §10.2 整除与求余
-        decimals.add(new Case("7\\2", "3", false));
-        decimals.add(new Case("-7\\2", "-3", false));
-        decimals.add(new Case("7%3", "1", false));
-        decimals.add(new Case("-7%3", "-1", false));
-        decimals.add(new Case("7%-3", "1", false));
-        decimals.add(new Case("15%", "0.15", false));
-        decimals.add(new Case("15%+1", "1.15", false));
-        decimals.add(new Case("5%-3", "2", false));
-        decimals.add(new Case("100%", "1", false));
-        decimals.add(new Case("mod(-100,16)", "-4", false));
-        decimals.add(new Case("mod(100,16)", "4", false));
-        // §10.2 隐式乘法的优先级与函数实参
-        decimals.add(new Case("6/2(1+2)", "1", false));
-        decimals.add(new Case("sin-90", "-1", false));
-        decimals.add(new Case("2sin30", "1", false));
-        decimals.add(new Case("sin30^2", "0", false));
-        decimals.add(new Case("(sin30)^2", "0.25", false));
-        decimals.add(new Case("min(1/2,1/3)", "0.333333333333…", false));
+        decimals.add(new Case("2 pi", "6.283185307180…"));
+        decimals.add(new Case("2pi", "6.283185307180…"));
+        decimals.add(new Case("2(3+4)", "14"));
+        // 函数
+        decimals.add(new Case("sin(30)", "0.5"));
+        decimals.add(new Case("cos(90)", "0"));
+        decimals.add(new Case("tan(45)", "1"));
+        decimals.add(new Case("sin(pi/6)", "0.5"));
+        decimals.add(new Case("sin30", "0.5"));
+        decimals.add(new Case("asin0.5", "30"));
+        decimals.add(new Case(".5+1", "1.5"));
+        decimals.add(new Case("sin0.5", "0.008726535498…"));
+        decimals.add(new Case("sqrt(16)", "4"));
+        decimals.add(new Case("sqrt(2)", "1.414213562373…"));
+        decimals.add(new Case("cbrt(-27)", "-3"));
+        decimals.add(new Case("log(100,10)", "2"));
+        decimals.add(new Case("log(1000)", "3"));
+        decimals.add(new Case("ln(1)", "0"));
+        decimals.add(new Case("gcd(12,18)", "6"));
+        decimals.add(new Case("lcm(4,6)", "12"));
+        decimals.add(new Case("clamp(150,0,100)", "100"));
+        decimals.add(new Case("round(2.5)", "3"));
+        decimals.add(new Case("round(-2.5)", "-3"));
+        decimals.add(new Case("5!", "120"));
+        decimals.add(new Case("hypot(3,4)", "5"));
+        // 整除与求余
+        decimals.add(new Case("7\\2", "3"));
+        decimals.add(new Case("-7\\2", "-3"));
+        decimals.add(new Case("7%3", "1"));
+        decimals.add(new Case("-7%3", "-1"));
+        decimals.add(new Case("7%-3", "1"));
+        decimals.add(new Case("15%", "0.15"));
+        decimals.add(new Case("15%+1", "1.15"));
+        decimals.add(new Case("5%-3", "2"));
+        decimals.add(new Case("100%", "1"));
+        decimals.add(new Case("mod(-100,16)", "-4"));
+        decimals.add(new Case("mod(100,16)", "4"));
+        // 隐式乘法的优先级与函数实参
+        decimals.add(new Case("6/2(1+2)", "1"));
+        decimals.add(new Case("sin-90", "-1"));
+        decimals.add(new Case("2sin30", "1"));
+        decimals.add(new Case("sin30^2", "0"));
+        decimals.add(new Case("(sin30)^2", "0.25"));
+        decimals.add(new Case("min(1/2,1/3)", "0.333333333333…"));
         // 变参
-        decimals.add(new Case("min(3,1,2)", "1", false));
-        decimals.add(new Case("max(3,1,2)", "3", false));
-        decimals.add(new Case("gcd(12,18,24)", "6", false));
-        decimals.add(new Case("lcm(3,4,5)", "60", false));
-        decimals.add(new Case("hypot(3,4,12)", "13", false));
+        decimals.add(new Case("min(3,1,2)", "1"));
+        decimals.add(new Case("max(3,1,2)", "3"));
+        decimals.add(new Case("gcd(12,18,24)", "6"));
+        decimals.add(new Case("lcm(3,4,5)", "60"));
+        decimals.add(new Case("hypot(3,4,12)", "13"));
 
-        // §10.4 概率分布（与已知值比对，1e-9 容差）
+        // 概率分布（与已知值比对，1e-9 容差）
         List<Object[]> close = new ArrayList<Object[]>();
         close.add(new Object[] {"normcdf(0)", 0.5});
         close.add(new Object[] {"normcdf(1.96)", 0.9750021048517795});
@@ -156,26 +127,26 @@ public final class Testcases {
         close.add(new Object[] {"hypercdf(1,10,3,4)", 2.0 / 3.0});
 
         List<Case> fractions = new ArrayList<Case>();
-        fractions.add(new Case("1.5+2", "7/2", true));
-        fractions.add(new Case("0.5", "1/2", true));
-        fractions.add(new Case("1/3", "1/3", true));
-        fractions.add(new Case("0.1+0.2", "3/10", true));
-        fractions.add(new Case("100000/3", "100000/3", true));
-        fractions.add(new Case("binompmf(2,5,0.5)", "5/16", true));
-        fractions.add(new Case("hyperpmf(1,10,3,4)", "1/2", true));
+        fractions.add(new Case("1.5+2", "7/2"));
+        fractions.add(new Case("0.5", "1/2"));
+        fractions.add(new Case("1/3", "1/3"));
+        fractions.add(new Case("0.1+0.2", "3/10"));
+        fractions.add(new Case("100000/3", "100000/3"));
+        fractions.add(new Case("binompmf(2,5,0.5)", "5/16"));
+        fractions.add(new Case("hyperpmf(1,10,3,4)", "1/2"));
 
         List<Case> errors = new ArrayList<Case>();
-        errors.add(new Case("sin 30", "NEEDS_ARGS", false));
-        errors.add(new Case("1/0", "DIV_ZERO", false));
-        errors.add(new Case("sqrt(-1)", "DOMAIN", false));
-        errors.add(new Case("2^^3", "SYNTAX", false));
-        errors.add(new Case("abc", "UNKNOWN_NAME", false));
-        errors.add(new Case("gcd(12)", "BAD_ARGS", false));
-        errors.add(new Case("min()", "HELP", false));
-        errors.add(new Case("normcdf(0,0,0)", "DOMAIN", false));
-        errors.add(new Case("binompmf(1.5,5,0.5)", "BAD_ARGS", false));
-        errors.add(new Case("poispmf(-1,1)", "DOMAIN", false));
-        errors.add(new Case("betapdf(0,0.5,2)", "DOMAIN", false));
+        errors.add(new Case("sin 30", "NEEDS_ARGS"));
+        errors.add(new Case("1/0", "DIV_ZERO"));
+        errors.add(new Case("sqrt(-1)", "DOMAIN"));
+        errors.add(new Case("2^^3", "SYNTAX"));
+        errors.add(new Case("abc", "UNKNOWN_NAME"));
+        errors.add(new Case("gcd(12)", "BAD_ARGS"));
+        errors.add(new Case("min()", "HELP"));
+        errors.add(new Case("normcdf(0,0,0)", "DOMAIN"));
+        errors.add(new Case("binompmf(1.5,5,0.5)", "BAD_ARGS"));
+        errors.add(new Case("poispmf(-1,1)", "DOMAIN"));
+        errors.add(new Case("betapdf(0,0.5,2)", "DOMAIN"));
 
         for (Case c : decimals) {
             expectValue(engine, c.expr, c.expected, false);
@@ -204,7 +175,7 @@ public final class Testcases {
         return InventoryText.unit(key, java.math.BigInteger.valueOf(n));
     }
 
-    private static void expectValue(Engine engine, String expr, String expected, boolean fraction) {
+    private void expectValue(Engine engine, String expr, String expected, boolean fraction) {
         try {
             Engine.Result r = engine.evaluate(expr);
             String actual = fraction ? r.fraction : r.primary();
@@ -214,29 +185,21 @@ public final class Testcases {
         }
     }
 
-    private static void expectClose(Engine engine, String expr, double expected) {
+    private void expectClose(Engine engine, String expr, double expected) {
         try {
             double actual = engine.evaluate(expr).value.toDouble();
             double tolerance = 1e-9 * Math.max(1.0, Math.abs(expected));
             if (Math.abs(actual - expected) <= tolerance) {
                 passed++;
-                if (verbose) {
-                    System.out.println("  ok   " + expr + "  ≈  " + actual);
-                }
             } else {
-                failed++;
-                String line = tr("test.approximate", expr, expected, actual);
-                failures.add(line);
-                if (verbose) {
-                    System.out.println("  " + line);
-                }
+                failures.add(tr("test.approximate", expr, expected, actual));
             }
         } catch (RuntimeException e) {
             check(expr, "≈" + expected, tr("test.threw", describe(e)));
         }
     }
 
-    private static void expectError(Engine engine, String expr, String expectedKind) {
+    private void expectError(Engine engine, String expr, String expectedKind) {
         try {
             Engine.Result r = engine.evaluate(expr);
             check(expr, tr("test.error", expectedKind), tr("test.returned", r.primary()));
@@ -247,19 +210,11 @@ public final class Testcases {
         }
     }
 
-    private static void check(String expr, String expected, String actual) {
+    private void check(String expr, String expected, String actual) {
         if (expected.equals(actual)) {
             passed++;
-            if (verbose) {
-                System.out.println("  ok   " + expr + "  =  " + actual);
-            }
         } else {
-            failed++;
-            String line = tr("test.failed", expr, expected, actual);
-            failures.add(line);
-            if (verbose) {
-                System.out.println("  " + line);
-            }
+            failures.add(tr("test.failed", expr, expected, actual));
         }
     }
 

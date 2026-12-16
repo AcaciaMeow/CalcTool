@@ -1,0 +1,6 @@
+package ca.calctool.client;
+
+@@FML_PACKAGE@.fml.common.Mod(@MOD_ARGUMENTS@)
+public final class CalcTool {
+    @CONSTRUCTOR@
+}

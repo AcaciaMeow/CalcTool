@@ -1,0 +1,92 @@
+import groovy.json.JsonSlurper
+
+def legacyResources = { File out, String loader ->
+    if (loader != 'liteloader') return
+    writeJson(new File(out, 'litemod.json'), [
+        name: 'calctool', displayName: 'Calc Tool', version: mod_version, mcversion: '1.12.2',
+        author: 'RTTV, Emirlol, rewrite', mixinConfigs: ['mixins.calctool.json']
+    ])
+    writeJson(new File(out, 'mixins.calctool.json'), [
+        required: true, package: 'ca.calctool.hooks', compatibilityLevel: 'JAVA_8',
+        client: ['LiteChat'], refmap: 'calctool.refmap.json', injectors: [defaultRequire: 1]
+    ])
+    def mapping = [
+        'a(III)V': 'func_73864_a(III)V', 'a(CI)V': 'func_73869_a(CI)V',
+        'a(IIF)V': 'func_73863_a(IIF)V', 'm()V': 'func_146281_b()V'
+    ]
+    writeJson(new File(out, 'calctool.refmap.json'), [
+        mappings: [:], data: [searge: ['ca/calctool/hooks/LiteChat': mapping]]
+    ])
+}
+
+def modernResources = { File out, String mc, String loader, Properties config, List mixins ->
+    writeJson(new File(out, 'calctool.mixins.json'), [
+        required: true, minVersion: '0.8', package: 'ca.calctool.hooks', client: mixins,
+        injectors: [defaultRequire: 1], compatibilityLevel: 'JAVA_8'
+    ])
+    if (loader == 'fabric') {
+        writeJson(new File(out, 'fabric.mod.json'), [
+            schemaVersion: 1, id: mod_id, name: 'Calc Tool', version: mod_version,
+            authors: ['RTTV', 'Emirlol', 'rewrite'], license: 'MPL-2.0', environment: 'client',
+            mixins: ['calctool.mixins.json'],
+            depends: [fabricloader: ">=${config.fabric_loader}", minecraft: "=$mc", java: ">=${config.java_release}"]
+        ])
+        return
+    }
+    boolean neo = loader == 'neoforge'
+    String filename = neo ? 'neoforge.mods.toml' : 'mods.toml'
+    renderTemplate(file('src/modern/templates/mods.toml.in'), new File(out, "META-INF/$filename"), [
+        VERSION: mod_version, MINECRAFT: mc,
+        LOADER_MIN: (neo ? config.neo_loader : config.forge_version).tokenize('.').first(),
+        REQUIRED: neo ? 'type="required"' : 'mandatory=true',
+        MIXINS: neo ? '\n[[mixins]]\nconfig="calctool.mixins.json"' : ''
+    ])
+    if (!neo) {
+        def pack = [pack_format: config.pack_format.toInteger(), description: 'CalcTool resources']
+        if (config.data_pack_format) {
+            pack['forge:resource_pack_format'] = pack.pack_format
+            pack['forge:data_pack_format'] = config.data_pack_format.toInteger()
+        }
+        writeJson(new File(out, 'pack.mcmeta'), [pack: pack])
+    }
+}
+
+ext.generateAdapter = { File directory, String mc, String loader, Properties config ->
+    def java = new File(directory, 'java')
+    def resources = new File(directory, 'resources')
+    boolean legacy = mc == '1.12.2'
+    def templates = file(legacy ? 'src/legacy/templates' : 'src/modern/templates')
+    def render = { name, tokens ->
+        renderTemplate(new File(templates, "${name}.java.in"), new File(java, "${name}.java"), tokens)
+    }
+
+    if (legacy) {
+        def names = loader == 'forge' ? ['Forge112'] : ['LiteModCalcTool', 'LiteChat']
+        (['Legacy'] + names).each { render(it, [VERSION: mod_version]) }
+        legacyResources(resources, loader)
+        def destination = new File(resources, 'assets/calctool/lang')
+        destination.mkdirs()
+        fileTree('src/main/resources/assets/calctool/lang').matching { include '*.json' }.each { lang ->
+            def lines = new JsonSlurper().parse(lang, 'UTF-8').collect { key, value ->
+                if (value =~ /[\n\r]/) throw new GradleException("Legacy translation must fit on one line: $key")
+                "$key=$value"
+            }
+            new File(destination, lang.name.replace('.json', '.lang')).setText(lines.join('\n') + '\n', 'UTF-8')
+        }
+    } else {
+        def parts = mc.tokenize('.')*.toInteger()
+        int number = parts[0] * 10000 + parts[1] * 100 + (parts[2] ?: 0)
+        def tokens = modernTokens(number, loader)
+        def mixins = mc == '1.14.4' ? ['ChatMixin'] : ['ChatMixin', 'SuggestionsMixin']
+        (['Game'] + mixins).each { render(it, tokens) }
+        if (loader != 'fabric') {
+            boolean neo = loader == 'neoforge'
+            render('CalcTool', [
+                FML_PACKAGE: neo ? 'net.neoforged' : 'net.minecraftforge',
+                MOD_ARGUMENTS: neo ? 'value="calctool",dist=net.neoforged.api.distmarker.Dist.CLIENT' : '"calctool"',
+                CONSTRUCTOR: mc == '1.16.5' ? new File(templates, 'Forge116Constructor.java.in').getText('UTF-8') : ''
+            ])
+        }
+        modernResources(resources, mc, loader, config, mixins)
+    }
+}

@@ -1,0 +1,118 @@
+import groovy.json.JsonOutput
+import javax.inject.Inject
+
+interface BuildFileServices {
+    @Inject FileSystemOperations getFiles()
+}
+ext.buildFiles = objects.newInstance(BuildFileServices).files
+
+// Keep Gradle's clean task away from old updater backups under build/.
+layout.buildDirectory = layout.projectDirectory.dir('build/gradle')
+version = mod_version
+def targets = []
+subprojects { p ->
+    apply plugin: 'java-base'
+    version = rootProject.version
+    layout.buildDirectory = rootProject.layout.projectDirectory.dir("build/versions/${p.name}")
+    def config = new Properties()
+    file('gradle.properties').withReader('UTF-8') { config.load(it) }
+    ext.mcConfig = config
+    ext.loadersForVersion = config.getProperty('loaders', '').tokenize(',')*.trim()
+    if (!loadersForVersion || loadersForVersion.unique(false) != loadersForVersion ||
+            !['fabric', 'forge', 'neoforge', 'liteloader'].containsAll(loadersForVersion)) {
+        throw new GradleException("Check loaders in versions/${p.name}/gradle.properties")
+    }
+    loadersForVersion.each { loader ->
+        String ext = loader == 'liteloader' ? 'litemod' : 'jar'
+        String filename = rootProject.artifactName(p.name, loader, ext)
+        targets << [mc: p.name, loader: loader, filename: filename,
+                    file: p.layout.buildDirectory.file("libs/$filename").get().asFile]
+    }
+}
+
+allprojects {
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.compilerArgs.addAll(['-proc:none', '-Xlint:-options'])
+    }
+    tasks.withType(AbstractArchiveTask).configureEach {
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+    }
+    tasks.withType(JavaExec).configureEach {
+        systemProperty 'java.awt.headless', 'true'
+        systemProperty 'file.encoding', 'UTF-8'
+        systemProperty 'stdout.encoding', 'UTF-8'
+        systemProperty 'stderr.encoding', 'UTF-8'
+        enableAssertions = true
+    }
+}
+
+ext.writeJson = { File file, Object value ->
+    file.parentFile.mkdirs()
+    file.setText(JsonOutput.prettyPrint(JsonOutput.toJson(value)) + '\n', 'UTF-8')
+}
+ext.renderTemplate = { File source, File output, Map tokens ->
+    String rendered = source.getText('UTF-8').replaceAll(/@([A-Z_]+)@/) { match, key ->
+        if (!tokens.containsKey(key)) throw new GradleException("Unknown token $match in $source")
+        tokens[key].toString()
+    }
+    output.parentFile.mkdirs()
+    output.setText(rendered, 'UTF-8')
+}
+
+tasks.register('targets') {
+    group = 'help'
+    description = 'List supported Minecraft versions, loaders and build tasks.'
+    doLast {
+        targets.each { target ->
+            println ":${target.mc}:build${target.loader.capitalize()}  ${target.filename}"
+        }
+        println "${targets.size()} targets across ${subprojects.size()} Minecraft versions"
+    }
+}
+
+def gather = tasks.register('gather', Sync) {
+    dependsOn subprojects.collect { "${it.path}:build" }, ':test'
+    from targets*.file
+    into layout.projectDirectory.dir('dist')
+    preserve { exclude "${archives_base_name}-*.jar", "${archives_base_name}-*.litemod", 'SHA256SUMS.txt' }
+    doFirst {
+        targets.each { t ->
+            if (!t.file.isFile()) throw new GradleException("Missing artifact: ${t.file}")
+        }
+    }
+    doLast {
+        def lines = targets*.filename.sort().collect { filename ->
+            "${fileDigest(new File(destinationDir, filename), 'SHA-256')}  $filename"
+        }
+        new File(destinationDir, 'SHA256SUMS.txt').setText(lines.join('\n') + '\n', 'UTF-8')
+    }
+}
+tasks.register('buildAndGather') {
+    group = 'build'
+    description = 'Build, test and gather every supported mod into dist/.'
+    dependsOn gather
+}
+tasks.named('assemble') { dependsOn gather }
+tasks.named('check') { dependsOn ':test' }
+tasks.named('build') { dependsOn 'buildAndGather' }
+
+// A downloaded bundle has no source tree. Keep manual links local and point
+// code links back to the repository. Only include the listed manuals.
+ext.includeManuals = { Zip archive, List<String> guides ->
+    String repo = source_url
+    archive.inputs.property('sourceUrl', repo)
+    archive.from(rootDir) {
+        include 'README.md', 'docs/BUILDING.md', 'docs/DEPLOYMENT.md', 'docs/TESTING.md'
+        include guides.collect { name -> "docs/$name".toString() }
+        filteringCharset = 'UTF-8'
+        filter { String line ->
+            line.replaceAll(/\]\((?:\.\.\/)?((?:src|versions|gradle|deploy|settings|common)(?:[.\/][^)]*)?)\)/) { match, path ->
+                def kind = (path =~ /\.[a-z][a-z0-9]*$/) ? 'blob' : 'tree'
+                "]($repo/$kind/main/$path)"
+            }
+        }
+    }
+}

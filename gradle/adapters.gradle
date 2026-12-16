@@ -1,0 +1,72 @@
+// Tokens are limited to signatures and expressions that differ across Minecraft versions.
+// Full Java method bodies live alongside the adapters in src/modern/templates.
+ext.modernTokens = { int mc, String loader ->
+    boolean keyEvent = mc >= 12111
+    boolean extract = mc >= 260000
+    boolean poseStack = mc >= 11600 && mc < 12000
+    boolean hasGui = mc >= 12000
+    boolean oldText = mc < 11600
+    String literal = mc >= 11900 ? 'Component.literal' : 'new TextComponent'
+    String graphics = extract ? 'net.minecraft.client.gui.GuiGraphicsExtractor' :
+        hasGui ? 'net.minecraft.client.gui.GuiGraphics' :
+        poseStack ? 'com.mojang.blaze3d.vertex.PoseStack' : ''
+    String keys = 'com.mojang.blaze3d.platform.InputConstants'
+    String tab = keyEvent ? "key.key() == ${keys}.KEY_TAB" : 'key == 258'
+    if (!keyEvent && mc >= 11700) tab = "key == ${keys}.KEY_TAB"
+    String confirm = keyEvent ? 'key.isConfirmation()' : mc >= 11700 ?
+        "key == ${keys}.KEY_RETURN || key == ${keys}.KEY_NUMPADENTER" : 'key == 257 || key == 335'
+
+    String click, help
+    if (keyEvent) {
+        click = 'link.setStyle(link.getStyle().withClickEvent(new ClickEvent.CopyToClipboard(copy)));'
+        help = 'link.setStyle(link.getStyle().withClickEvent(new ClickEvent.SuggestCommand(part.suggestion)).withHoverEvent(new HoverEvent.ShowText(Component.literal(part.hover))));'
+    } else if (!oldText) {
+        click = 'link.setStyle(link.getStyle().withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD,copy)));'
+        help = "link.setStyle(link.getStyle().withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,part.suggestion)).withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,${literal}(part.hover))));"
+    } else {
+        String action = mc == 11404 ? 'SUGGEST_COMMAND' : 'COPY_TO_CLIPBOARD'
+        click = "link.getStyle().setClickEvent(new ClickEvent(ClickEvent.Action.$action,copy));"
+        help = 'link.getStyle().setClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,part.suggestion)).setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,new TextComponent(part.hover)));'
+    }
+
+    String busy = mc == 11404 ? 'Game.busy(pendingSuggestions)' : mc < 12004 ?
+        'commandSuggestions != null && ((Game.Pending)(Object)commandSuggestions).calctool$busy()' :
+        'commandSuggestions != null && commandSuggestions.isVisible()'
+    [
+        FORMAT: oldText ? 'String' : 'net.minecraft.util.FormattedCharSequence',
+        PLAIN: oldText ? 'visible' : 'net.minecraft.util.FormattedCharSequence.forward(visible,net.minecraft.network.chat.Style.EMPTY)',
+        LEGACY_FORMAT: mc == 11404 ? file('src/modern/templates/LegacyFormat.java.in').getText('UTF-8') : '',
+        KEY_ARGS: keyEvent ? 'net.minecraft.client.input.KeyEvent key' : 'int key, int scan, int mods',
+        TAB: tab, CONFIRM: confirm, SHIFT: keyEvent ? 'key.hasShiftDown()' : '(mods & 1) != 0',
+        RENDER: extract ? 'extractRenderState' : 'render',
+        RENDER_ARGS: (graphics ? "$graphics g, " : '') + (mc >= 260400 ? '' : 'int mx, int my, float tick, '),
+        PASS: graphics ? ', g' : '', GRAPHICS_ARG: graphics ? ", $graphics g" : '',
+        SUGGEST_FIELD: mc == 11404 ? '@Shadow private java.util.concurrent.CompletableFuture<?> pendingSuggestions;' :
+            '@Shadow private net.minecraft.client.gui.components.CommandSuggestions commandSuggestions;',
+        BUSY: busy,
+        CONFIG: loader == 'fabric' ? 'net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()' :
+            'mc().gameDirectory.toPath().resolve("config")',
+        DIMENSION: oldText ? 'net.minecraft.world.level.dimension.DimensionType.getName(mc().level.getDimension().getType())' :
+            keyEvent ? 'mc().level.dimension().identifier()' : 'mc().level.dimension().location()',
+        CHAT_WIDTH: keyEvent ? 'net.minecraft.client.gui.components.ChatComponent.getWidth(mc().options.chatWidth().get())' :
+            'mc().gui.getChat().getWidth()',
+        CHAT_SCALE: keyEvent ? 'mc().options.chatScale().get()' : 'mc().gui.getChat().getScale()',
+        HUD: mc >= 260200 ? '.hud' : '',
+        SEND_COMMAND: mc >= 11900 ? 'mc().getConnection().sendCommand(command)' : 'mc().player.chat("/"+command)',
+        ONLINE_PLAYERS: mc >= 260400 ? 'onlinePlayerNames' : 'getOnlinePlayerNames',
+        LEGACY_END: oldText, SEND: mc >= 11900 ? 'connection.sendChat' : 'chat',
+        HINT: extract ? 'sendOverlayMessage(Component.literal(s))' : "displayClientMessage(${literal}(s),true)",
+        ADD: extract ? 'addClientSystemMessage' : 'addMessage',
+        COMPONENT: oldText ? 'TextComponent' : 'MutableComponent',
+        LITERAL: literal, CLICK: click, HELP_LINK: help,
+        X: mc < 11500 ? 'x' : 'getX()', Y: mc < 11500 ? 'y' : 'getY()', Z: mc < 11500 ? 'z' : 'getZ()',
+        YAW: mc < 11700 ? 'yRot' : 'getYRot()', PITCH: mc < 11700 ? 'xRot' : 'getXRot()',
+        TOP: mc < 11900 ? 'y' : 'getY()',
+        FILL: hasGui ? 'g.fill(x,y,r,b,color)' : poseStack ?
+            'net.minecraft.client.gui.GuiComponent.fill(g,x,y,r,b,color)' :
+            'net.minecraft.client.gui.GuiComponent.fill(x,y,r,b,color)',
+        DRAW: extract ? 'g.text(mc().font,text,x,y,0xFFFFFFFF,true)' :
+            hasGui ? 'g.drawString(mc().font,text,x,y,0xFFFFFFFF,true)' :
+            poseStack ? 'mc().font.drawShadow(g,text,x,y,0xFFFFFFFF)' : 'mc().font.drawShadow(text,x,y,0xFFFFFFFF)'
+    ]
+}

@@ -1,13 +1,14 @@
-#requires -Version 5.1
+#requires -Version 7
 $ErrorActionPreference='Stop'
 $project=Split-Path -Parent $PSScriptRoot
 $tool=Join-Path $project 'build\CalcToolUpdater.exe'
-$fixture=Join-Path $project ('build\deploy-test-'+[guid]::NewGuid().ToString('N').Substring(0,8))
+$testRoot = Join-Path $project 'build\gradle\integration'
+$fixture = Join-Path $testRoot ('deploy-test-' + [guid]::NewGuid().ToString('N'))
 $client=Join-Path $fixture '模拟客户端'
 $source=Join-Path $fixture 'dist'
 $backup=Join-Path $fixture 'backup'
 $conf=Join-Path $fixture 'instances.txt'
-New-Item -ItemType Directory -Path $fixture -Force | Out-Null
+New-Item -ItemType Directory -Path $fixture | Out-Null
 Copy-Item -LiteralPath (Join-Path $project 'dist') -Destination $source -Recurse
 $lines=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'instances.example.txt') -Encoding UTF8 |Where-Object {$_ -match '^\d+\.'}
 $paths=@()
@@ -64,4 +65,11 @@ $lock=[System.IO.File]::Open("$fab\$old",'Open','ReadWrite','None')
 try{Invoke-TestUpdate 1}finally{$lock.Dispose()}
 if(!(Test-Path -LiteralPath "$fab\$old") -or !(Test-Path -LiteralPath (Join-Path $fab $bad.Name)) -or @(Get-ChildItem -LiteralPath $fab -Filter '*.tmp').Count){throw 'rollback'}
 Invoke-TestUpdate
+# Keep failed fixtures for diagnosis. Remove only this run's successful sandbox.
+$saved = Get-Item -LiteralPath $fixture
+if ($saved.Parent.FullName -ne (Resolve-Path -LiteralPath $testRoot).Path -or
+    $saved.Name -notmatch '^deploy-test-[0-9a-f]{32}$' -or $saved.LinkType) {
+    throw "Unexpected fixture path: $fixture"
+}
+Remove-Item -LiteralPath $saved.FullName -Recurse -Force
 'PASS deployment, preservation, idempotence, dual switch, corrupt source, file lock, retry'

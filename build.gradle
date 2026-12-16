@@ -1,0 +1,73 @@
+plugins {
+    id 'java-base'
+}
+
+ext.artifactName = { mc, loader, suffix ->
+    "${archives_base_name}-${mod_version}-mc${mc}-${loader}.$suffix"
+}
+
+apply from: 'gradle/matrix.gradle'
+apply from: 'gradle/artifacts.gradle'
+apply from: 'gradle/adapters.gradle'
+apply from: 'gradle/generate.gradle'
+apply from: 'gradle/distribution.gradle'
+
+// The calculator and its tests have no Minecraft or loader dependencies.
+def core = tasks.register('compileJava', JavaCompile) {
+    source fileTree('src/main/java') { include '**/*.java' }
+    destinationDirectory = layout.buildDirectory.dir('classes/main')
+    classpath = files()
+    options.release = 8
+}
+ext.coreClasses = files(core.flatMap { it.destinationDirectory })
+def testClasses = tasks.register('compileTestJava', JavaCompile) {
+    source fileTree('src/test/java') { include '**/*.java' }
+    destinationDirectory = layout.buildDirectory.dir('classes/test')
+    classpath = coreClasses
+    options.release = 8
+}
+
+def suites = [
+    'ca.calctool.math.MathTests', 'ca.calctool.text.TextTests',
+    'ca.calctool.command.CommandTests', 'Regression', 'Localization'
+].collect { suite ->
+    tasks.register('test' + suite.tokenize('.').last(), JavaExec) {
+        group = 'verification'
+        mainClass = suite
+        classpath = files(testClasses.flatMap { it.destinationDirectory }, coreClasses, 'src/main/resources')
+        def scratch = temporaryDir
+        systemProperty 'java.io.tmpdir', scratch.absolutePath
+        doFirst { scratch.mkdirs() }
+        doLast { buildFiles.delete { delete scratch } }
+    }
+}
+tasks.register('test') {
+    group = 'verification'
+    description = 'Run all standalone calculator and language checks.'
+    dependsOn suites
+}
+
+def asm = locked('asm-9.9.1.jar', 'asm-commons-9.9.1.jar', 'asm-tree-9.9.1.jar', 'srgutils-0.5.6.jar')
+def tools = tasks.register('compileTools', JavaCompile) {
+    source fileTree('src/tools/java') { include '**/*.java' }
+    destinationDirectory = layout.buildDirectory.dir('classes/tools')
+    classpath = asm
+    options.release = 17
+}
+ext.toolClasspath = files(tools.flatMap { it.destinationDirectory }, asm)
+ext.clientLibraries = locked(
+    'sponge-mixin-0.12.5+mixin.0.8.5.jar', 'brigadier-1.3.10.jar',
+    'datafixerupper-8.0.16.jar', 'guava-33.5.0-jre.jar', 'commons-lang3-3.5.jar',
+    'fastutil.jar', 'joml-1.10.8.jar', 'mergetool-2.0.0-api.jar'
+)
+
+tasks.register('bundle', Zip) { archive ->
+    group = 'distribution'
+    description = 'Package verified mods and documentation for local distribution.'
+    dependsOn 'buildAndGather', 'translationKit'
+    archiveFileName = "CalcTool-${mod_version}-clients.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from('dist') { include "calctool-${mod_version}-mc*.jar", "calctool-${mod_version}-mc*.litemod", 'SHA256SUMS.txt' }
+    includeManuals(archive, ['COMMANDS.md', 'TRANSLATING.md'])
+    from 'LICENSE'
+}

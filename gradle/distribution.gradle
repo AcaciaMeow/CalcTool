@@ -1,0 +1,107 @@
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
+
+// Verify the contents of the shipped archives. Build translation templates from
+// those exact bytes, including the legacy .lang format used by 1.12.2.
+def output = layout.buildDirectory.dir('translation-kit').get().asFile
+def sourceLang = file('src/main/resources/assets/calctool/lang')
+def dist = file('dist')
+def license = file('LICENSE')
+def verify = tasks.register('verifyPackages') {
+    group = 'verification'
+    description = 'Check packaged language files and build one resource pack per Minecraft version.'
+    dependsOn 'gather'
+    inputs.dir(dist)
+    inputs.dir(sourceLang)
+    inputs.files(subprojects.collect { it.file('gradle.properties') })
+    inputs.file(license)
+    outputs.dir(output)
+    doLast {
+        buildFiles.delete { delete output }
+        def hashes = new TreeMap()
+        subprojects.each { p ->
+            String mc = p.name
+            def pack = [description: "CalcTool translations ($mc)"]
+            def format = p.mcConfig.pack_format.tokenize(',')*.toInteger()
+            if (format.size() == 1) {
+                pack.pack_format = format.first()
+            } else {
+                pack.min_format = format
+                pack.max_format = format
+            }
+            def template = new File(output, "CalcTool-$mc")
+            writeJson(new File(template, 'pack.mcmeta'), [pack: pack])
+            p.loadersForVersion.each { loader ->
+                def name = artifactName(mc, loader, loader == 'liteloader' ? 'litemod' : 'jar')
+                def mod = new File(dist, name)
+                hashes[name] = fileDigest(mod, 'SHA-256')
+                new ZipFile(mod).withCloseable { zip ->
+                    def read = { String path ->
+                        def entry = zip.getEntry(path)
+                        if (!entry) throw new GradleException("$name is missing $path")
+                        zip.getInputStream(entry).withCloseable { it.getText('UTF-8') }
+                    }
+                    if (read('LICENSE') != license.getText('UTF-8')) throw new GradleException("Wrong license in $name")
+                    zip.entries().each { entry ->
+                        def path = entry.name
+                        if (path.endsWith('.class') && (!path.startsWith('ca/calctool/') ||
+                                path =~ /\/(Demo|CommandDemo|CommandTests|TextTests|MathTests)(\$.*)?\.class$/)) {
+                            throw new GradleException("Unexpected class in $name: $path")
+                        }
+                        if (path =~ /\.(bin|java|jar|in)$/) throw new GradleException("Unexpected file in $name: $path")
+                    }
+                    if (loader == 'fabric') {
+                        def metadata = new JsonSlurper().parseText(read('fabric.mod.json'))
+                        if (metadata.id != mod_id || metadata.version != mod_version || metadata.depends.minecraft != "=$mc") {
+                            throw new GradleException("Incorrect Fabric metadata in $name")
+                        }
+                    } else if (loader == 'liteloader') {
+                        def metadata = new JsonSlurper().parseText(read('litemod.json'))
+                        if (metadata.version != mod_version || metadata.mcversion != mc) throw new GradleException(name)
+                    } else if (mc != '1.12.2') {
+                        String toml = read(loader == 'forge' ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml')
+                        if (!toml.contains("version=\"$mod_version\"") || !toml.contains("versionRange=\"[$mc]\"")) {
+                            throw new GradleException("Incorrect loader metadata in $name")
+                        }
+                    }
+                    sourceLang.eachFileMatch(~/.*\.json/) { source ->
+                        String target = source.name
+                        String expected = source.getText('UTF-8')
+                        if (mc == '1.12.2') {
+                            target = target.replace('.json', '.lang')
+                            expected = new JsonSlurper().parseText(expected).collect { key, value ->
+                                "$key=$value"
+                            }.join('\n') + '\n'
+                        }
+                        String path = "assets/calctool/lang/$target"
+                        String actual = read(path)
+                        if (actual != expected) throw new GradleException("$path mismatch in $name")
+                        def destination = new File(template, path)
+                        destination.parentFile.mkdirs()
+                        destination.setText(actual, 'UTF-8')
+                    }
+                }
+            }
+        }
+        def manifest = hashes.collect { name, hash -> "$hash  $name" }.join('\n') + '\n'
+        if (new File(dist, 'SHA256SUMS.txt').getText('UTF-8') != manifest) {
+            throw new GradleException('Incorrect checksum manifest')
+        }
+        logger.lifecycle("Validated ${hashes.size()} CalcTool packages")
+    }
+}
+tasks.named('buildAndGather') { dependsOn verify }
+
+tasks.register('translationKit', Zip) {
+    group = 'distribution'
+    description = 'Export a template language resource pack for every supported Minecraft version.'
+    dependsOn verify
+    from output
+    // The kit is standalone. Its root has neither the project README nor the build guide.
+    from('docs/TRANSLATING.md') {
+        filteringCharset = 'UTF-8'
+        filter { String line -> line.contains('](../README.md)') ? null : line }
+    }
+    archiveFileName = "CalcTool-${mod_version}-translation-kit.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+}

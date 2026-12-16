@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[@LOADER_MIN@,)"
+license="MPL-2.0"
+
+[[mods]]
+modId="calctool"
+version="@VERSION@"
+displayName="Calc Tool"
+authors="RTTV, Emirlol, rewrite"
+displayTest="IGNORE_ALL_VERSION"
+description="Client chat calculator"
+
+[[dependencies.calctool]]
+modId="minecraft"
+@REQUIRED@
+versionRange="[@MINECRAFT@]"
+ordering="NONE"
+side="CLIENT"
+@MIXINS@
