@@ -47,7 +47,8 @@ public final class Value {
     public static Value of(Rational r) {
         if (r.exceeds(Limits.exactDigits())) {
             double d = r.toDouble();
-            if (!Double.isFinite(d) || d == 0.0) throw CalcException.domain(tr("error.fraction_range"));
+            if (!Double.isFinite(d) || d == 0.0)
+                throw CalcException.domain(tr("error.fraction_range"));
             return new Value(d);
         }
         return r.isZero() ? ZERO : new Value(r, true);
@@ -93,7 +94,8 @@ public final class Value {
     /** 仅当 {@link #isExact()} 时有意义。 */
     public Rational asExact() {
         if (!exactFlag) {
-        throw new IllegalStateException(text != null ? tr("error.no_exact_text") : tr("error.no_exact_double"));
+            throw new IllegalStateException(
+                    text != null ? tr("error.no_exact_text") : tr("error.no_exact_double"));
         }
         return exact;
     }

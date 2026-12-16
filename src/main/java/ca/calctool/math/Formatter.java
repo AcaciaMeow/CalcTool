@@ -7,7 +7,7 @@ import java.math.RoundingMode;
 import java.util.Locale;
 
 /**
- * 三种显示形态（方案 §3.2）：小数、分数、科学计数、二进制。
+ * 将数值格式化为小数、分数、科学计数法或二进制文本。
  *
  * <p>所有方法都只负责"把一个 {@link Value} 变成字符串"，不判断该显示哪种。
  */
@@ -18,8 +18,7 @@ public final class Formatter {
     private static final double SCI_HIGH = 1e12;
     private static final double SCI_LOW = 1e-6;
 
-    private Formatter() {
-    }
+    private Formatter() {}
 
     // ------------------------------------------------------------ 小数
 
@@ -42,7 +41,9 @@ public final class Formatter {
             return r.numerator().toString();
         }
         double approx = r.toDouble();
-        if (Double.isInfinite(approx) || approx >= SCI_HIGH || approx <= -SCI_HIGH
+        if (Double.isInfinite(approx)
+                || approx >= SCI_HIGH
+                || approx <= -SCI_HIGH
                 || Math.abs(approx) < SCI_LOW) {
             return scientificExact(r, digits);
         }
@@ -84,8 +85,9 @@ public final class Formatter {
             return null;
         }
         int scale = Math.max(twos, fives);
-        BigDecimal bd = new BigDecimal(r.numerator())
-                .divide(new BigDecimal(r.denominator()), scale, RoundingMode.HALF_UP);
+        BigDecimal bd =
+                new BigDecimal(r.numerator())
+                        .divide(new BigDecimal(r.denominator()), scale, RoundingMode.HALF_UP);
         return trimZeros(bd.toPlainString());
     }
 
@@ -100,7 +102,7 @@ public final class Formatter {
     /**
      * 分数形态；**没有**分数形态时返回 {@code null}。
      *
-     * <p>规则（方案 §1.1）：整数没有分数形态；降级成 double 的值也没有
+     * <p>整数没有分数形式，降级成 double 的值也没有
      * ——{@code sqrt(2)} 不会硬凑一个 {@code 1393/985}。
      */
     public static String fraction(Value v) {
@@ -120,7 +122,9 @@ public final class Formatter {
         if (v.isText()) {
             return v.asText();
         }
-        return v.isExact() ? scientificExact(v.asExact(), digits) : scientificDouble(v.toDouble(), digits);
+        return v.isExact()
+                ? scientificExact(v.asExact(), digits)
+                : scientificDouble(v.toDouble(), digits);
     }
 
     private static String scientificDouble(double d, int digits) {
@@ -129,8 +133,11 @@ public final class Formatter {
     }
 
     private static String scientificExact(Rational r, int digits) {
-        BigDecimal q = new BigDecimal(r.numerator())
-                .divide(new BigDecimal(r.denominator()), new MathContext(Math.max(20, digits + 8), RoundingMode.HALF_UP));
+        BigDecimal q =
+                new BigDecimal(r.numerator())
+                        .divide(
+                                new BigDecimal(r.denominator()),
+                                new MathContext(Math.max(20, digits + 8), RoundingMode.HALF_UP));
         q = q.round(new MathContext(digits, RoundingMode.HALF_UP)).stripTrailingZeros();
         String unscaled = q.unscaledValue().abs().toString();
         int exponent = unscaled.length() - q.scale() - 1;
@@ -161,8 +168,14 @@ public final class Formatter {
         if (v.isText()) {
             return v.asText();
         }
-        BigInteger n = v.isExact() ? v.asExact().trunc().numerator()
-                : BigInteger.valueOf((long) (v.toDouble() < 0 ? Math.ceil(v.toDouble()) : Math.floor(v.toDouble())));
+        BigInteger n =
+                v.isExact()
+                        ? v.asExact().trunc().numerator()
+                        : BigInteger.valueOf(
+                                (long)
+                                        (v.toDouble() < 0
+                                                ? Math.ceil(v.toDouble())
+                                                : Math.floor(v.toDouble())));
         if (n.bitLength() <= 63) {
             return Long.toBinaryString(n.longValue());
         }

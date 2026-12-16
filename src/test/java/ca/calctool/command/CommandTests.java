@@ -1,7 +1,6 @@
 package ca.calctool.command;
 
 import ca.calctool.config.Config;
-import ca.calctool.math.Engine;
 import ca.calctool.math.Env;
 import ca.calctool.math.UserFunctions;
 import ca.calctool.text.Shortcuts;
@@ -36,14 +35,22 @@ public final class CommandTests {
         show("定义 tri", lines(ctx, "/c def tri(x) x^2").contains("§a已定义 §ftri(x) §7共 1 个"));
         show("覆盖提示", !lines(ctx, "/c def tri(x) x^3").get(0).contains("覆盖") == false);
         lines(ctx, "/c def tri(x) x^2");
-        show("函数写成命令行", new String(Files.readAllBytes(Config.functionsPath(file)), StandardCharsets.UTF_8)
-                .contains("/c def tri(x) x^2"));
-        show("调用 tri 3", lines(ctx, "/c tri 3").get(0).equals("§ftri 3")
-                && lines(ctx, "/c tri 3").get(1).equals("§e= §f9"));
-        show("调用 tri(3)", lines(ctx, "/c tri(3)").get(0).equals("§ftri(3)")
-                && lines(ctx, "/c tri(3)").get(1).equals("§e= §f9"));
-        show("内置调用 /c sq 3", lines(ctx, "/c sq 3").get(0).equals("§fsq(3)")
-                && lines(ctx, "/c sq 3").get(1).equals("§e= §f9"));
+        show(
+                "函数写成命令行",
+                new String(Files.readAllBytes(Config.functionsPath(file)), StandardCharsets.UTF_8)
+                        .contains("/c def tri(x) x^2"));
+        show(
+                "调用 tri 3",
+                lines(ctx, "/c tri 3").get(0).equals("§ftri 3")
+                        && lines(ctx, "/c tri 3").get(1).equals("§e= §f9"));
+        show(
+                "调用 tri(3)",
+                lines(ctx, "/c tri(3)").get(0).equals("§ftri(3)")
+                        && lines(ctx, "/c tri(3)").get(1).equals("§e= §f9"));
+        show(
+                "内置调用 /c sq 3",
+                lines(ctx, "/c sq 3").get(0).equals("§fsq(3)")
+                        && lines(ctx, "/c sq 3").get(1).equals("§e= §f9"));
         show("ans 写入", ctx.engine().evaluate("ans+1").primary().equals("10"));
 
         // 同名重载：按参数个数派发
@@ -71,7 +78,10 @@ public final class CommandTests {
         show("自引用", lines(ctx, "/c def h(x) h(x)").get(0).contains("自己"));
         show("快捷禁用", lines(ctx, "/c def k(x) ~~").get(0).contains("不能用"));
         show("缺表达式", lines(ctx, "/c def z").get(0).contains("缺少表达式"));
-        show("签名空格", lines(ctx, "/c def w(x, y) x + y").get(0).contains("已定义") && lines(ctx, "/c del w").get(0).contains("删除"));
+        show(
+                "签名空格",
+                lines(ctx, "/c def w(x, y) x + y").get(0).contains("已定义")
+                        && lines(ctx, "/c del w").get(0).contains("删除"));
         show("参数个数", lines(ctx, "/c tri 1 2").get(1).contains("需要 1 个参数"));
 
         show("listcustom 前缀", lines(ctx, "/c listcustom").get(0).startsWith("§e自定义函数 2 个"));
@@ -80,11 +90,16 @@ public final class CommandTests {
 
         show("listnative 函数数", lines(ctx, "/c listnative").get(0).equals("§e自带函数 63 个"));
         show("listnative 分类", lines(ctx, "/c listnative").get(2).contains("asin"));
-        show("@a 广播算式", "1+2 = 3".equals(joined(Commands.handle("/c 1+2 @a", ctx).broadcast).trim()));
+        show(
+                "@a 广播算式",
+                "1+2 = 3".equals(joined(Commands.handle("/c 1+2 @a", ctx).broadcast).trim()));
         show("@a 广播 factor", Commands.handle("/c factor 360 @a", ctx).broadcast != null);
         show("@a 多行逐行发", Commands.handle("/c signal 10 27 @a", ctx).broadcast.size() == 2);
         show("@a 多行内容", joined(Commands.handle("/c signal 10 27 @a", ctx).broadcast).contains("~"));
-        show("@a 拒绝 def", String.join("", Commands.handle("/c def zz(x) x @a", ctx).lines).contains("不能发到聊天"));
+        show(
+                "@a 拒绝 def",
+                String.join("", Commands.handle("/c def zz(x) x @a", ctx).lines)
+                        .contains("不能发到聊天"));
         show("@a 只写标记", lines(ctx, "/c @a").get(0).contains("前面要写算式"));
         show("无 @a 不广播", Commands.handle("/c 1+2", ctx).broadcast == null);
         show("sq", ctx.engine().evaluate("sq(3)").primary().equals("9"));
@@ -94,34 +109,37 @@ public final class CommandTests {
         show("help 目录", lines(ctx, "/c help").get(2).contains("快速上手"));
         show("help 含 listcustom", joined(lines(ctx, "/c help 6")).contains("listcustom"));
 
-        show("错误先回显原式", lines(ctx, "/c 1/0").get(0).equals("§f1/0")
-                && lines(ctx, "/c 1/0").get(1).contains("除以零"));
+        show(
+                "错误先回显原式",
+                lines(ctx, "/c 1/0").get(0).equals("§f1/0")
+                        && lines(ctx, "/c 1/0").get(1).contains("除以零"));
 
-        ctx.world = new Shortcuts.World() {
-            public double x() {
-                return 100.5;
-            }
+        ctx.world =
+                new Shortcuts.World() {
+                    public double x() {
+                        return 100.5;
+                    }
 
-            public double y() {
-                return 64;
-            }
+                    public double y() {
+                        return 64;
+                    }
 
-            public double z() {
-                return -101.5;
-            }
+                    public double z() {
+                        return -101.5;
+                    }
 
-            public double yaw() {
-                return 90;
-            }
+                    public double yaw() {
+                        return 90;
+                    }
 
-            public double pitch() {
-                return 30;
-            }
+                    public double pitch() {
+                        return 30;
+                    }
 
-            public Shortcuts.Hit raycast() {
-                return new Shortcuts.Hit(false, 10, 64, -5);
-            }
-        };
+                    public Shortcuts.Hit raycast() {
+                        return new Shortcuts.Hit(false, 10, 64, -5);
+                    }
+                };
         show("快捷命令 ~~", lines(ctx, "/c ~~").get(0).equals("§f100 -102"));
         show("快捷命令 ~~~", lines(ctx, "/c ~~~").get(0).equals("§f100 64 -102"));
         show("快捷命令 @@", lines(ctx, "/c @@").get(0).equals("§f10 -5"));
@@ -165,7 +183,10 @@ public final class CommandTests {
         show("config 未知项", lines(ctx, "/c config foo 1").get(0).contains("未知配置项"));
         show("config 单说明", lines(ctx, "/c config decimal_digits").get(0).contains("默认 §f12"));
         show("config 阈值说明", lines(ctx, "/c config exact_digits").get(0).contains("10^n"));
-        show("只敲函数名", lines(ctx, "/c sqrt").get(0).startsWith("§e") && lines(ctx, "/c sqrt").get(0).contains("平方根"));
+        show(
+                "只敲函数名",
+                lines(ctx, "/c sqrt").get(0).startsWith("§e")
+                        && lines(ctx, "/c sqrt").get(0).contains("平方根"));
         show("函数参数错给用法", lines(ctx, "/c sin(1,2)").get(1).contains("实际给了 2 个"));
         lines(ctx, "/c def f2(x) x+1");
         show("数字名可用", ctx.engine().evaluate("f2(3)").decimal.equals("4"));
@@ -175,11 +196,17 @@ public final class CommandTests {
         show("概率缺参", lines(ctx, "/c betacdf 0.5").get(1).contains("需要 3 个参数"));
         show("factor 越界红字", lines(ctx, "/c factor 0").get(0).startsWith("§c"));
         show("factor 2^63 红字", lines(ctx, "/c factor 2^63").get(0).startsWith("§c"));
-        show("factor 长整型", lines(ctx, "/c factor 9223372036854775807").get(0).contains("9223372036854775807 ="));
+        show(
+                "factor 长整型",
+                lines(ctx, "/c factor 9223372036854775807")
+                        .get(0)
+                        .contains("9223372036854775807 ="));
         show("factor 大质数", lines(ctx, "/c factor 9223372036854775783").get(0).contains("是质数"));
         show("复制原式", Commands.handle("/c 1+2", ctx).copies.get(0).contains("1+2"));
         show("复制结果", Commands.handle("/c 1+2", ctx).copies.get(1).contains("3"));
-        show("复制分解式", Commands.handle("/c factor 360", ctx).copies.get(0).contains("2^3 * 3^2 * 5"));
+        show(
+                "复制分解式",
+                Commands.handle("/c factor 360", ctx).copies.get(0).contains("2^3 * 3^2 * 5"));
         show("复制信号上下界", Commands.handle("/c signal 3 9", ctx).copies.get(1).size() == 2);
         StringBuilder many = new StringBuilder();
         for (int i = 1; i <= 127; i++) {
@@ -198,8 +225,11 @@ public final class CommandTests {
         // 重启：从文件重新读回来
         UserFunctions reloaded = new UserFunctions();
         Config again = Config.load(file, reloaded, log::add);
-        show("函数落盘", reloaded.has("tri") && reloaded.get("tri", 1) != null
-                && reloaded.get("tri", 1).params.length == 1);
+        show(
+                "函数落盘",
+                reloaded.has("tri")
+                        && reloaded.get("tri", 1) != null
+                        && reloaded.get("tri", 1).params.length == 1);
         show("位数落盘", again.decimalDigits == 3);
         show("角度落盘", again.angleMode.equals("rad"));
         show("reload 命令", lines(ctx, "/c reload").get(0).contains("已重新读取配置"));
@@ -207,20 +237,28 @@ public final class CommandTests {
         // 旧 chatcalc.json 自动迁移
         Path legacyDir = Files.createTempDirectory("calctool-legacy");
         Path legacy = legacyDir.resolve("chatcalc.json");
-        Files.write(legacy, "{ \"decimal_digits\": 5, \"user_functions\": { \"leg\": { \"params\": [\"x\"], \"body\": \"x+1\" } } }"
-                .getBytes(StandardCharsets.UTF_8));
+        Files.write(
+                legacy,
+                "{ \"decimal_digits\": 5, \"user_functions\": { \"leg\": { \"params\": [\"x\"], \"body\": \"x+1\" } } }"
+                        .getBytes(StandardCharsets.UTF_8));
         UserFunctions migrated = new UserFunctions();
         Config legacyConfig = Config.load(legacyDir.resolve(Config.BASE_FILE), migrated, log::add);
         show("迁移位数", legacyConfig.decimalDigits == 5);
         show("迁移函数", migrated.has("leg"));
-        show("迁移写新文件", Files.isRegularFile(legacyDir.resolve(Config.BASE_FILE))
-                && Files.isRegularFile(Config.functionsPath(legacyDir.resolve(Config.BASE_FILE))));
+        show(
+                "迁移写新文件",
+                Files.isRegularFile(legacyDir.resolve(Config.BASE_FILE))
+                        && Files.isRegularFile(
+                                Config.functionsPath(legacyDir.resolve(Config.BASE_FILE))));
 
         // 坏配置回退
         Files.write(file, "{ 这不是 json".getBytes(StandardCharsets.UTF_8));
         Config recovered = Config.load(file, new UserFunctions(), log::add);
         show("坏配置回退默认", recovered.decimalDigits == 12);
-        show("坏配置被覆盖", new String(Files.readAllBytes(file), StandardCharsets.UTF_8).contains("decimal_digits"));
+        show(
+                "坏配置被覆盖",
+                new String(Files.readAllBytes(file), StandardCharsets.UTF_8)
+                        .contains("decimal_digits"));
 
         System.out.println();
         System.out.println("通过 " + passed + " / " + (passed + failed));

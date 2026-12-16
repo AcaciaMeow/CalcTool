@@ -146,8 +146,9 @@ public final class Rational implements Comparable<Rational> {
         double n = num.doubleValue();
         double d = den.doubleValue();
         if (Double.isFinite(n) && Double.isFinite(d)) return n / d;
-        return new java.math.BigDecimal(num).divide(new java.math.BigDecimal(den),
-                java.math.MathContext.DECIMAL128).doubleValue();
+        return new java.math.BigDecimal(num)
+                .divide(new java.math.BigDecimal(den), java.math.MathContext.DECIMAL128)
+                .doubleValue();
     }
 
     // ---------------------------------------------------------------- 运算

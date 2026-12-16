@@ -34,6 +34,7 @@ public final class Token {
     public final String text;
     public final int start;
     public final int end;
+
     /** 仅 NUMBER 有值。 */
     public final Rational number;
 

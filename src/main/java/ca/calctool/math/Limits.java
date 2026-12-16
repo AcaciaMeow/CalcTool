@@ -3,7 +3,7 @@ package ca.calctool.math;
 import java.math.BigInteger;
 
 /**
- * 位数上限与 1 秒熔断（方案 §3.3）。
+ * 位数上限与 1 秒熔断。
  *
  * <p>只保护"重运算"：乘、除、幂、阶乘、gcd。加减与比较不检查。
  */
@@ -11,10 +11,13 @@ public final class Limits {
 
     /** 单个 BigInteger（分子或分母）允许的最大十进制位数。 */
     public static final int MAX_DIGITS = 30000;
+
     /** 参与 gcd 约分时允许的最大十进制位数。 */
     public static final int MAX_GCD_DIGITS = 10000;
+
     /** 阶乘实参上限。 */
     public static final int MAX_FACTORIAL = 8000;
+
     /** 幂的整数指数绝对值上限（防止 2^(-10^9) 这种先爆炸再判负）。 */
     public static final int MAX_EXPONENT = 1000000;
 
@@ -24,7 +27,9 @@ public final class Limits {
     // -1 selects the signed int64 boundary. Nonnegative values support legacy settings.
     private static volatile int exactDigits = -1;
 
-    public static int exactDigits() { return exactDigits; }
+    public static int exactDigits() {
+        return exactDigits;
+    }
 
     public static void setExactDigits(int digits) {
         exactDigits = Math.max(-1, Math.min(digits, 19));
@@ -32,14 +37,14 @@ public final class Limits {
 
     /** 30000 位约等于 99658 个二进制位。 */
     static final int MAX_BITS = bitsForDigits(MAX_DIGITS);
+
     static final int MAX_GCD_BITS = bitsForDigits(MAX_GCD_DIGITS);
 
     static final long BUDGET_NANOS = 1000L * 1000L * 1000L;
 
     private static final ThreadLocal<Long> deadline = new ThreadLocal<>();
 
-    private Limits() {
-    }
+    private Limits() {}
 
     static int bitsForDigits(int digits) {
         return (int) Math.ceil(digits / Math.log10(2.0));
@@ -54,7 +59,8 @@ public final class Limits {
             checkTime();
             return result;
         } finally {
-            if (old == null) deadline.remove(); else deadline.set(old);
+            if (old == null) deadline.remove();
+            else deadline.set(old);
         }
     }
 

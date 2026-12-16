@@ -3,15 +3,14 @@ package ca.calctool.math;
 import java.math.BigInteger;
 
 /**
- * 精确化工具（方案 §3）。
+ * 精确化工具。
  *
  * <p>只做"能证明它精确"的运算：开方、整数幂、对数。证不了就返回 {@code null}，
  * 由调用方降级到 double。
  */
 final class Exactness {
 
-    private Exactness() {
-    }
+    private Exactness() {}
 
     // ------------------------------------------------------------ 开方
 
@@ -58,7 +57,8 @@ final class Exactness {
         BigInteger x = BigInteger.ONE.shiftLeft(n.bitLength() / q + 1);
         BigInteger qBig = BigInteger.valueOf(q);
         while (true) {
-            BigInteger y = x.multiply(BigInteger.valueOf(q - 1L)).add(n.divide(x.pow(q - 1))).divide(qBig);
+            BigInteger y =
+                    x.multiply(BigInteger.valueOf(q - 1L)).add(n.divide(x.pow(q - 1))).divide(qBig);
             if (y.compareTo(x) >= 0) {
                 break;
             }
@@ -167,7 +167,9 @@ final class Exactness {
     /** 把近似值贴到 {@code 0, ±1/2, ±1}（三角函数用）。 */
     static Rational snapTrig(double v) {
         double[] targets = {0.0, 0.5, -0.5, 1.0, -1.0};
-        Rational[] exact = {Rational.ZERO, Rational.HALF, Rational.HALF.negate(), Rational.ONE, Rational.MINUS_ONE};
+        Rational[] exact = {
+            Rational.ZERO, Rational.HALF, Rational.HALF.negate(), Rational.ONE, Rational.MINUS_ONE
+        };
         for (int i = 0; i < targets.length; i++) {
             if (Math.abs(v - targets[i]) < 1e-12) {
                 return exact[i];

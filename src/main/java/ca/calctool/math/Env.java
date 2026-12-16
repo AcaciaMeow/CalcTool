@@ -3,9 +3,9 @@ package ca.calctool.math;
 import static ca.calctool.Lang.tr;
 
 /**
- * 求值环境：{@code ans} 与（将来）用户变量。
+ * 保存当前会话的上一次计算结果 {@code ans}。
  *
- * <p>P0 只有 {@code ans}。{@code /c def} 落地后这里会多出变量表和用户函数表。
+ * <p>用户函数由 {@link UserFunctions} 单独管理。
  */
 public final class Env {
 

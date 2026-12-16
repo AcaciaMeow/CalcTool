@@ -15,115 +15,216 @@ import java.lang.reflect.Field;
 
 public final class Legacy implements ChatBridge.Client, ChatBridge.Canvas {
     private static final Legacy INSTANCE = new Legacy();
-    static { ca.calctool.Lang.bind((key, args) -> net.minecraft.client.resources.I18n.func_135052_a(key, args)); }
-    private static final ChatBridge CHAT = new ChatBridge(INSTANCE,mc().field_71412_D.toPath().resolve("config"));
-    private static Field input;
-    private static Minecraft mc(){ return Minecraft.func_71410_x(); }
-    private static GuiTextField field(GuiChat screen){
-        try {
-            if(input==null){
-                for(Field f:GuiChat.class.getDeclaredFields()) if(f.getType()==GuiTextField.class){
-                    input=f; f.setAccessible(true); break;
-                }
-            }
-            if(input==null) throw new IllegalStateException("GuiChat input missing");
-            return (GuiTextField)input.get(screen);
-        } catch (IllegalAccessException e){ throw new IllegalStateException(e); }
+
+    static {
+        ca.calctool.Lang.bind(
+                (key, args) -> net.minecraft.client.resources.I18n.func_135052_a(key, args));
     }
-    public static boolean key(GuiChat gui,int key){
-        if(key!=15 && key!=28 && key!=156)return false;
-        GuiTextField box=field(gui);
-        String text=box.func_146179_b();
-        if(key!=15){
-            if(!CHAT.submit(text))return false;
+
+    private static final ChatBridge CHAT =
+            new ChatBridge(INSTANCE, mc().field_71412_D.toPath().resolve("config"));
+    private static Field input;
+
+    private static Minecraft mc() {
+        return Minecraft.func_71410_x();
+    }
+
+    private static GuiTextField field(GuiChat screen) {
+        try {
+            if (input == null) {
+                for (Field f : GuiChat.class.getDeclaredFields())
+                    if (f.getType() == GuiTextField.class) {
+                        input = f;
+                        f.setAccessible(true);
+                        break;
+                    }
+            }
+            if (input == null) throw new IllegalStateException("GuiChat input missing");
+            return (GuiTextField) input.get(screen);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static boolean key(GuiChat gui, int key) {
+        if (key != 15 && key != 28 && key != 156) return false;
+        GuiTextField box = field(gui);
+        String text = box.func_146179_b();
+        if (key != 15) {
+            if (!CHAT.submit(text)) return false;
             mc().field_71456_v.func_146158_b().func_146239_a(text);
             mc().func_147108_a(null);
             return true;
         }
-        String next=CHAT.tab(text,box.func_146198_h(),Keyboard.isKeyDown(42)||Keyboard.isKeyDown(54),false);
-        if(next==null)return CHAT.local(text);
+        String next =
+                CHAT.tab(
+                        text,
+                        box.func_146198_h(),
+                        Keyboard.isKeyDown(42) || Keyboard.isKeyDown(54),
+                        false);
+        if (next == null) return CHAT.local(text);
         box.func_146180_a(next);
         box.func_146190_e(CHAT.cursor());
         return true;
     }
-    public static void paint(GuiChat screen){
-        GuiTextField box=field(screen);
-        CHAT.paint(INSTANCE,box.func_146179_b(),box.func_146198_h(),index -> box.field_146209_f,
-                box.field_146210_g,screen.field_146294_l,false);
+
+    public static void paint(GuiChat screen) {
+        GuiTextField box = field(screen);
+        CHAT.paint(
+                INSTANCE,
+                box.func_146179_b(),
+                box.func_146198_h(),
+                index -> box.field_146209_f,
+                box.field_146210_g,
+                screen.field_146294_l,
+                false);
     }
-    public static void close(){ CHAT.close(); }
-    public int width(String text){return mc().field_71466_p.func_78256_a(text);}
-    public void fill(int x,int y,int right,int bottom,int color){Gui.func_73734_a(x,y,right,bottom,color);}
-    public void draw(String text,int x,int y){mc().field_71466_p.func_175063_a(text,x,y,0xFFFFFFFF);}
-    public Object sessionIdentity(){return mc().func_147114_u();}
-    public boolean crossDimensionTp(){return false;}
-    public String dimensionId(){
-        int id=mc().field_71439_g.field_71093_bK;
-        return id==0?"minecraft:overworld":id==-1?"minecraft:the_nether":id==1?"minecraft:the_end":"DIM "+id;
+
+    public static void close() {
+        CHAT.close();
     }
-    public int textWidth(String plain){return width(plain);}
-    public int chatWidth(){
-        GuiNewChat chat=mc().field_71456_v.func_146158_b();
-        return (int)(chat.func_146228_f()/Math.max(0.01,chat.func_146244_h()));
+
+    public int width(String text) {
+        return mc().field_71466_p.func_78256_a(text);
     }
-    public static boolean click(int button){
-        if(button!=0 || Keyboard.isKeyDown(42) || Keyboard.isKeyDown(54))return false;
-        net.minecraft.util.text.ITextComponent part=mc().field_71456_v.func_146158_b().func_146236_a(Mouse.getX(),Mouse.getY());
-        if(part==null)return false;
-        ClickEvent event=part.func_150256_b().func_150235_h();
-        return event!=null && event.func_150669_a()==ClickEvent.Action.SUGGEST_COMMAND && CHAT.navigate(event.func_150668_b());
+
+    public void fill(int x, int y, int right, int bottom, int color) {
+        Gui.func_73734_a(x, y, right, bottom, color);
     }
-    public void helpLine(String text,List<ca.calctool.command.HelpBook.Part> parts){
-        TextComponentString root=new TextComponentString("");
-        for(ca.calctool.command.HelpBook.Part part:parts){
-            TextComponentString link=new TextComponentString(part.text);
-            if(part.copy!=null)link.func_150256_b().func_150241_a(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,part.copy));
-            else if(part.suggestion!=null)link.func_150256_b()
-                .func_150241_a(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,part.suggestion))
-                .func_150209_a(new HoverEvent(HoverEvent.Action.SHOW_TEXT,new TextComponentString(part.hover)));
+
+    public void draw(String text, int x, int y) {
+        mc().field_71466_p.func_175063_a(text, x, y, 0xFFFFFFFF);
+    }
+
+    public Object sessionIdentity() {
+        return mc().func_147114_u();
+    }
+
+    public boolean crossDimensionTp() {
+        return false;
+    }
+
+    public String dimensionId() {
+        int id = mc().field_71439_g.field_71093_bK;
+        return id == 0
+                ? "minecraft:overworld"
+                : id == -1 ? "minecraft:the_nether" : id == 1 ? "minecraft:the_end" : "DIM " + id;
+    }
+
+    public int textWidth(String plain) {
+        return width(plain);
+    }
+
+    public int chatWidth() {
+        GuiNewChat chat = mc().field_71456_v.func_146158_b();
+        return (int) (chat.func_146228_f() / Math.max(0.01, chat.func_146244_h()));
+    }
+
+    public static boolean click(int button) {
+        if (button != 0 || Keyboard.isKeyDown(42) || Keyboard.isKeyDown(54)) return false;
+        net.minecraft.util.text.ITextComponent part =
+                mc().field_71456_v.func_146158_b().func_146236_a(Mouse.getX(), Mouse.getY());
+        if (part == null) return false;
+        ClickEvent event = part.func_150256_b().func_150235_h();
+        return event != null
+                && event.func_150669_a() == ClickEvent.Action.SUGGEST_COMMAND
+                && CHAT.navigate(event.func_150668_b());
+    }
+
+    public void helpLine(String text, List<ca.calctool.command.HelpBook.Part> parts) {
+        TextComponentString root = new TextComponentString("");
+        for (ca.calctool.command.HelpBook.Part part : parts) {
+            TextComponentString link = new TextComponentString(part.text);
+            if (part.copy != null)
+                link.func_150256_b()
+                        .func_150241_a(
+                                new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, part.copy));
+            else if (part.suggestion != null)
+                link.func_150256_b()
+                        .func_150241_a(
+                                new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, part.suggestion))
+                        .func_150209_a(
+                                new HoverEvent(
+                                        HoverEvent.Action.SHOW_TEXT,
+                                        new TextComponentString(part.hover)));
             root.func_150257_a(link);
         }
         mc().field_71456_v.func_146158_b().func_146227_a(root);
     }
-    public void line(String text,List<String> copies){
-        TextComponentString root=new TextComponentString("");
-        int off=0;
-        if(copies!=null)for(String copy:copies){
-            int i=text.indexOf(copy,off);
-            if(i<0)continue;
-            root.func_150258_a(text.substring(off,i));
-            TextComponentString link=new TextComponentString(copy);
-            link.func_150256_b().func_150241_a(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,copy));
-            root.func_150257_a(link);
-            off=i+copy.length();
-        }
+
+    public void line(String text, List<String> copies) {
+        TextComponentString root = new TextComponentString("");
+        int off = 0;
+        if (copies != null)
+            for (String copy : copies) {
+                int i = text.indexOf(copy, off);
+                if (i < 0) continue;
+                root.func_150258_a(text.substring(off, i));
+                TextComponentString link = new TextComponentString(copy);
+                link.func_150256_b()
+                        .func_150241_a(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, copy));
+                root.func_150257_a(link);
+                off = i + copy.length();
+            }
         root.func_150258_a(text.substring(off));
         mc().field_71456_v.func_146158_b().func_146227_a(root);
     }
-    public void send(String text){mc().field_71439_g.func_71165_d(text);}
-    public void sendCommand(String command){mc().field_71439_g.func_71165_d("/"+command);}
-    public java.util.Collection<String> playerNames(){
-        java.util.List<String> names=new java.util.ArrayList<>();
-        net.minecraft.client.network.NetHandlerPlayClient connection=mc().func_147114_u();
-        if(connection!=null)for(net.minecraft.client.network.NetworkPlayerInfo info:connection.func_175106_d())
-            names.add(info.func_178845_a().getName());
+
+    public void send(String text) {
+        mc().field_71439_g.func_71165_d(text);
+    }
+
+    public void sendCommand(String command) {
+        mc().field_71439_g.func_71165_d("/" + command);
+    }
+
+    public java.util.Collection<String> playerNames() {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        net.minecraft.client.network.NetHandlerPlayClient connection = mc().func_147114_u();
+        if (connection != null)
+            for (net.minecraft.client.network.NetworkPlayerInfo info : connection.func_175106_d())
+                names.add(info.func_178845_a().getName());
         return names;
     }
-    public void hint(String text){mc().field_71439_g.func_146105_b(new TextComponentString(text),true);}
-    public double x(){return mc().field_71439_g.field_70165_t;}
-    public double y(){return mc().field_71439_g.field_70163_u;}
-    public double z(){return mc().field_71439_g.field_70161_v;}
-    public double yaw(){return mc().field_71439_g.field_70177_z;}
-    public double pitch(){return mc().field_71439_g.field_70125_A;}
-    public Shortcuts.Hit raycast(){
-        RayTraceResult hit=mc().field_71476_x;
-        if(hit==null)return null;
-        if(hit.field_72313_a==RayTraceResult.Type.BLOCK){
-            BlockPos p=hit.func_178782_a();
-            return new Shortcuts.Hit(false,p.func_177958_n(),p.func_177956_o(),p.func_177952_p());
+
+    public void hint(String text) {
+        mc().field_71439_g.func_146105_b(new TextComponentString(text), true);
+    }
+
+    public double x() {
+        return mc().field_71439_g.field_70165_t;
+    }
+
+    public double y() {
+        return mc().field_71439_g.field_70163_u;
+    }
+
+    public double z() {
+        return mc().field_71439_g.field_70161_v;
+    }
+
+    public double yaw() {
+        return mc().field_71439_g.field_70177_z;
+    }
+
+    public double pitch() {
+        return mc().field_71439_g.field_70125_A;
+    }
+
+    public Shortcuts.Hit raycast() {
+        RayTraceResult hit = mc().field_71476_x;
+        if (hit == null) return null;
+        if (hit.field_72313_a == RayTraceResult.Type.BLOCK) {
+            BlockPos p = hit.func_178782_a();
+            return new Shortcuts.Hit(
+                    false, p.func_177958_n(), p.func_177956_o(), p.func_177952_p());
         }
-        if(hit.field_72308_g!=null)return new Shortcuts.Hit(true,hit.field_72308_g.field_70165_t,
-                hit.field_72308_g.field_70163_u,hit.field_72308_g.field_70161_v);
+        if (hit.field_72308_g != null)
+            return new Shortcuts.Hit(
+                    true,
+                    hit.field_72308_g.field_70165_t,
+                    hit.field_72308_g.field_70163_u,
+                    hit.field_72308_g.field_70161_v);
         return null;
     }
 }

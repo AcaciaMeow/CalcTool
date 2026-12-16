@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 用户自定义函数表（方案 §6.2）。
+ * 用户自定义函数表。
  *
  * <p>同名函数可以定义多个“参数个数不同”的版本（重载），调用时按实参个数匹配；
  * 同一个名字、同一个参数个数再次定义就是覆盖。
@@ -27,16 +27,29 @@ public final class UserFunctions {
     public static final int MAX_DEPTH = 32;
 
     /** 与 {@code /c} 子命令冲突的名字。 */
-    public static final List<String> SUBCOMMANDS = Collections.unmodifiableList(Arrays.asList(
-            "def", "del", "listnative", "listcustom", "signal", "signallist", "config", "reload", "help", "testcases",
-            "factor", "here", "look"));
+    public static final List<String> SUBCOMMANDS =
+            Collections.unmodifiableList(
+                    Arrays.asList(
+                            "def",
+                            "del",
+                            "listnative",
+                            "listcustom",
+                            "signal",
+                            "signallist",
+                            "config",
+                            "reload",
+                            "help",
+                            "testcases",
+                            "factor",
+                            "here",
+                            "look"));
 
-    private final Map<String,String> conflicts = new LinkedHashMap<>();
+    private final Map<String, String> conflicts = new LinkedHashMap<>();
     private final List<String> disabled = new ArrayList<>();
     private final java.util.Set<String> invoked = new java.util.LinkedHashSet<>();
 
     public static boolean isCommand(String name) {
-        String key=name.toLowerCase(java.util.Locale.ROOT);
+        String key = name.toLowerCase(java.util.Locale.ROOT);
         return SUBCOMMANDS.contains(key) || "listbase".equals(key);
     }
 
@@ -45,23 +58,27 @@ public final class UserFunctions {
     }
 
     // Keep the original definitions for migration, but never compile or register them.
-    public void loadDefinition(String name,String[] params,String body,String source) {
-        if(isCommand(name) || Builtins.isFunction(name) || Builtins.isConstant(name)){
-            conflicts.putIfAbsent(conflictKey(name),name);
+    public void loadDefinition(String name, String[] params, String body, String source) {
+        if (isCommand(name) || Builtins.isFunction(name) || Builtins.isConstant(name)) {
+            conflicts.putIfAbsent(conflictKey(name), name);
             disabled.add(source);
-        } else define(name,params,body);
+        } else define(name, params, body);
     }
-    public List<String> disabledDefinitions(){ return Collections.unmodifiableList(disabled); }
+
+    public List<String> disabledDefinitions() {
+        return Collections.unmodifiableList(disabled);
+    }
 
     // Preview snapshots contain no conflicts, so typing can never consume a warning.
     public void invoked(String name) {
-        if(conflicts.isEmpty())return;
-        String conflict=conflicts.get(conflictKey(name));
-        if(conflict!=null)invoked.add(conflict);
+        if (conflicts.isEmpty()) return;
+        String conflict = conflicts.get(conflictKey(name));
+        if (conflict != null) invoked.add(conflict);
     }
+
     public List<String> takeConflicts() {
-        if(invoked.isEmpty())return Collections.emptyList();
-        List<String> names=new ArrayList<>(invoked);
+        if (invoked.isEmpty()) return Collections.emptyList();
+        List<String> names = new ArrayList<>(invoked);
         invoked.clear();
         return names;
     }
@@ -102,7 +119,8 @@ public final class UserFunctions {
     }
 
     /** 名字 → 该名字的全部重载（按参数个数升序）。 */
-    private final Map<String, List<Function>> functions = new LinkedHashMap<String, List<Function>>();
+    private final Map<String, List<Function>> functions =
+            new LinkedHashMap<String, List<Function>>();
 
     private UserFunctions cached;
     private int count;
@@ -115,7 +133,7 @@ public final class UserFunctions {
     public UserFunctions snapshot() {
         if (cached != null) return cached;
         UserFunctions copy = new UserFunctions();
-        for (Map.Entry<String,List<Function>> e : functions.entrySet())
+        for (Map.Entry<String, List<Function>> e : functions.entrySet())
             copy.functions.put(e.getKey(), new ArrayList<>(e.getValue()));
         copy.count = count;
         return cached = copy;
@@ -151,7 +169,9 @@ public final class UserFunctions {
     /** 某个名字下所有重载，按参数个数升序；没有就是空表。 */
     public List<Function> overloads(String name) {
         List<Function> list = functions.get(name);
-        return list == null ? Collections.<Function>emptyList() : Collections.unmodifiableList(list);
+        return list == null
+                ? Collections.<Function>emptyList()
+                : Collections.unmodifiableList(list);
     }
 
     /** 调用报错用的参数个数说明，例如 {@code 1、2 个}。 */
@@ -185,7 +205,9 @@ public final class UserFunctions {
         cached = null;
         count = 0;
         functions.clear();
-        conflicts.clear(); disabled.clear(); invoked.clear();
+        conflicts.clear();
+        disabled.clear();
+        invoked.clear();
     }
 
     /**
@@ -234,41 +256,42 @@ public final class UserFunctions {
         final String[] paramNames = params;
         final UserFunctions table = this;
         final String selfName = name;
-        Parser.Symbols symbols = new Parser.Symbols() {
-            @Override
-            public boolean isFunction(String n) {
-                // 名字本身先当成"已存在的函数"，这样 body 里的自引用能解析出来，
-                // 再由下面的 usesName 报"函数不能调用自己"（§6.2 第 9 条）
-                if (selfName.equals(n) && paramNames.length > 0) {
-                    return true;
-                }
-                if (Builtins.isFunction(n)) {
-                    return true;
-                }
-                for (Function f : table.overloads(n)) {
-                    if (f.params.length > 0) {
-                        return true;
+        Parser.Symbols symbols =
+                new Parser.Symbols() {
+                    @Override
+                    public boolean isFunction(String n) {
+                        // 名字本身先当成"已存在的函数"，这样 body 里的自引用能解析出来，
+                        // 再由下面的 usesName 报"函数不能调用自己"（§6.2 第 9 条）
+                        if (selfName.equals(n) && paramNames.length > 0) {
+                            return true;
+                        }
+                        if (Builtins.isFunction(n)) {
+                            return true;
+                        }
+                        for (Function f : table.overloads(n)) {
+                            if (f.params.length > 0) {
+                                return true;
+                            }
+                        }
+                        return false;
                     }
-                }
-                return false;
-            }
 
-            @Override
-            public boolean isValue(String n) {
-                if (selfName.equals(n) && paramNames.length == 0) {
-                    return true;
-                }
-                if (Builtins.isConstant(n) || "ans".equals(n)) {
-                    return true;
-                }
-                for (String p : paramNames) {
-                    if (p.equals(n)) {
-                        return true;
+                    @Override
+                    public boolean isValue(String n) {
+                        if (selfName.equals(n) && paramNames.length == 0) {
+                            return true;
+                        }
+                        if (Builtins.isConstant(n) || "ans".equals(n)) {
+                            return true;
+                        }
+                        for (String p : paramNames) {
+                            if (p.equals(n)) {
+                                return true;
+                            }
+                        }
+                        return table.isZeroArg(n);
                     }
-                }
-                return table.isZeroArg(n);
-            }
-        };
+                };
 
         Nodes.Node ast;
         try {
@@ -295,12 +318,14 @@ public final class UserFunctions {
         }
         count++;
         list.add(function);
-        Collections.sort(list, new Comparator<Function>() {
-            @Override
-            public int compare(Function a, Function b) {
-                return Integer.compare(a.params.length, b.params.length);
-            }
-        });
+        Collections.sort(
+                list,
+                new Comparator<Function>() {
+                    @Override
+                    public int compare(Function a, Function b) {
+                        return Integer.compare(a.params.length, b.params.length);
+                    }
+                });
         return function;
     }
 

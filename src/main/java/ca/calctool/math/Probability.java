@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 概率分布的 pdf / pmf / cdf（方案 §2.7）。
+ * 概率分布的 pdf / pmf / cdf。
  *
  * <p>只做「密度 / 分布函数」，不做分位数、不做拟合、不做假设检验。
  * 连续分布与泊松一律走 double；二项与超几何在参数精确、规模不大时保持有理数
@@ -23,16 +23,35 @@ public final class Probability {
     /** 精确离散分布最多支持的试验次数（再大就走 double，避免求和爆炸）。 */
     static final int MAX_EXACT_TRIALS = 2000;
 
-    private static final Set<String> NAMES = new HashSet<String>(Arrays.asList(
-            "normpdf", "normcdf", "lnormpdf", "lnormcdf",
-            "exppdf", "expcdf", "unifpdf", "unifcdf",
-            "gammapdf", "gammacdf", "chi2pdf", "chi2cdf",
-            "tpdf", "tcdf", "fpdf", "fcdf",
-            "betapdf", "betacdf",
-            "binompmf", "binomcdf", "poispmf", "poiscdf", "hyperpmf", "hypercdf"));
+    private static final Set<String> NAMES =
+            new HashSet<String>(
+                    Arrays.asList(
+                            "normpdf",
+                            "normcdf",
+                            "lnormpdf",
+                            "lnormcdf",
+                            "exppdf",
+                            "expcdf",
+                            "unifpdf",
+                            "unifcdf",
+                            "gammapdf",
+                            "gammacdf",
+                            "chi2pdf",
+                            "chi2cdf",
+                            "tpdf",
+                            "tcdf",
+                            "fpdf",
+                            "fcdf",
+                            "betapdf",
+                            "betacdf",
+                            "binompmf",
+                            "binomcdf",
+                            "poispmf",
+                            "poiscdf",
+                            "hyperpmf",
+                            "hypercdf"));
 
-    private Probability() {
-    }
+    private Probability() {}
 
     // ------------------------------------------------------------ 注册信息
 
@@ -50,11 +69,16 @@ public final class Probability {
         if (name.startsWith("exp")) {
             return new int[] {1, 2}; // x[, λ]
         }
-        if (name.equals("unifpdf") || name.equals("unifcdf")
-                || name.equals("gammapdf") || name.equals("gammacdf")
-                || name.equals("fpdf") || name.equals("fcdf")
-                || name.equals("betapdf") || name.equals("betacdf")
-                || name.equals("binompmf") || name.equals("binomcdf")) {
+        if (name.equals("unifpdf")
+                || name.equals("unifcdf")
+                || name.equals("gammapdf")
+                || name.equals("gammacdf")
+                || name.equals("fpdf")
+                || name.equals("fcdf")
+                || name.equals("betapdf")
+                || name.equals("betacdf")
+                || name.equals("binompmf")
+                || name.equals("binomcdf")) {
             return new int[] {3, 3};
         }
         if (name.equals("hyperpmf") || name.equals("hypercdf")) {
@@ -112,9 +136,8 @@ public final class Probability {
     public static Value invoke(String name, List<Value> args) {
         int[] range = arityOf(name);
         if (args.size() < range[0] || args.size() > range[1]) {
-            String expected = range[0] == range[1]
-                    ? String.valueOf(range[0])
-                    : range[0] + "~" + range[1];
+            String expected =
+                    range[0] == range[1] ? String.valueOf(range[0]) : range[0] + "~" + range[1];
             throw CalcException.badArgs(tr("probability.arity", name, expected, args.size()));
         }
         if (name.startsWith("binom") || name.startsWith("pois") || name.startsWith("hyper")) {
@@ -194,7 +217,8 @@ public final class Probability {
             if (cdf) {
                 return Value.ofDouble(gammaP(k, x / theta));
             }
-            return Value.ofDouble(Math.exp((k - 1) * Math.log(x) - x / theta - lgamma(k) - k * Math.log(theta)));
+            return Value.ofDouble(
+                    Math.exp((k - 1) * Math.log(x) - x / theta - lgamma(k) - k * Math.log(theta)));
         }
         if (name.startsWith("chi2")) {
             double x = args.get(0).toDouble();
@@ -209,8 +233,12 @@ public final class Probability {
             if (cdf) {
                 return Value.ofDouble(gammaP(k / 2.0, x / 2.0));
             }
-            return Value.ofDouble(Math.exp((k / 2.0 - 1) * Math.log(x) - x / 2.0
-                    - lgamma(k / 2.0) - (k / 2.0) * Math.log(2.0)));
+            return Value.ofDouble(
+                    Math.exp(
+                            (k / 2.0 - 1) * Math.log(x)
+                                    - x / 2.0
+                                    - lgamma(k / 2.0)
+                                    - (k / 2.0) * Math.log(2.0)));
         }
         if (name.startsWith("tpdf") || name.startsWith("tcdf")) {
             double x = args.get(0).toDouble();
@@ -220,8 +248,10 @@ public final class Probability {
                 double tail = 0.5 * betaI(nu / (nu + x * x), nu / 2.0, 0.5);
                 return Value.ofDouble(x >= 0 ? 1.0 - tail : tail);
             }
-            return Value.ofDouble(Math.exp(lgamma((nu + 1) / 2.0) - lgamma(nu / 2.0))
-                    / Math.sqrt(nu * Math.PI) * Math.pow(1 + x * x / nu, -(nu + 1) / 2.0));
+            return Value.ofDouble(
+                    Math.exp(lgamma((nu + 1) / 2.0) - lgamma(nu / 2.0))
+                            / Math.sqrt(nu * Math.PI)
+                            * Math.pow(1 + x * x / nu, -(nu + 1) / 2.0));
         }
         if (name.startsWith("fpdf") || name.startsWith("fcdf")) {
             double x = args.get(0).toDouble();
@@ -238,9 +268,14 @@ public final class Probability {
             if (cdf) {
                 return Value.ofDouble(betaI(d1 * x / (d1 * x + d2), d1 / 2.0, d2 / 2.0));
             }
-            return Value.ofDouble(Math.exp(lgamma((d1 + d2) / 2.0) - lgamma(d1 / 2.0) - lgamma(d2 / 2.0)
-                    + (d1 / 2.0) * Math.log(d1 / d2) + (d1 / 2.0 - 1) * Math.log(x)
-                    - ((d1 + d2) / 2.0) * Math.log(1 + d1 * x / d2)));
+            return Value.ofDouble(
+                    Math.exp(
+                            lgamma((d1 + d2) / 2.0)
+                                    - lgamma(d1 / 2.0)
+                                    - lgamma(d2 / 2.0)
+                                    + (d1 / 2.0) * Math.log(d1 / d2)
+                                    + (d1 / 2.0 - 1) * Math.log(x)
+                                    - ((d1 + d2) / 2.0) * Math.log(1 + d1 * x / d2)));
         }
         if (name.startsWith("beta")) {
             double x = args.get(0).toDouble();
@@ -269,8 +304,11 @@ public final class Probability {
                 }
                 return b == 1 ? Value.ofDouble(a) : Value.ZERO;
             }
-            return Value.ofDouble(Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x)
-                    - (lgamma(a) + lgamma(b) - lgamma(a + b))));
+            return Value.ofDouble(
+                    Math.exp(
+                            (a - 1) * Math.log(x)
+                                    + (b - 1) * Math.log(1 - x)
+                                    - (lgamma(a) + lgamma(b) - lgamma(a + b))));
         }
         throw CalcException.unknown(name);
     }
@@ -340,15 +378,18 @@ public final class Probability {
     private static Value binomialExact(long k, long n, Rational p, boolean cdf) {
         Rational q = Rational.ONE.subtract(p);
         if (!cdf) {
-            return Value.of(Rational.of(comb(n, k))
-                    .multiply(p.pow((int) k))
-                    .multiply(q.pow((int) (n - k))));
+            return Value.of(
+                    Rational.of(comb(n, k))
+                            .multiply(p.pow((int) k))
+                            .multiply(q.pow((int) (n - k))));
         }
         Rational sum = Rational.ZERO;
         for (long i = 0; i <= k; i++) {
-            sum = sum.add(Rational.of(comb(n, i))
-                    .multiply(p.pow((int) i))
-                    .multiply(q.pow((int) (n - i))));
+            sum =
+                    sum.add(
+                            Rational.of(comb(n, i))
+                                    .multiply(p.pow((int) i))
+                                    .multiply(q.pow((int) (n - i))));
         }
         return Value.of(sum);
     }
@@ -376,8 +417,12 @@ public final class Probability {
         if (p >= 1.0) {
             return cdf ? (k >= n ? 1.0 : 0.0) : (k == n ? 1.0 : 0.0);
         }
-        double logPmf = lgamma(n + 1.0) - lgamma(k + 1.0) - lgamma(n - k + 1.0)
-                + k * Math.log(p) + (n - k) * Math.log1p(-p);
+        double logPmf =
+                lgamma(n + 1.0)
+                        - lgamma(k + 1.0)
+                        - lgamma(n - k + 1.0)
+                        + k * Math.log(p)
+                        + (n - k) * Math.log1p(-p);
         if (!cdf) {
             return Math.exp(logPmf);
         }
@@ -385,15 +430,25 @@ public final class Probability {
         if (k < n / 2) {
             double sum = 0.0;
             for (long i = 0; i <= k; i++) {
-                sum += Math.exp(lgamma(n + 1.0) - lgamma(i + 1.0) - lgamma(n - i + 1.0)
-                        + i * Math.log(p) + (n - i) * Math.log1p(-p));
+                sum +=
+                        Math.exp(
+                                lgamma(n + 1.0)
+                                        - lgamma(i + 1.0)
+                                        - lgamma(n - i + 1.0)
+                                        + i * Math.log(p)
+                                        + (n - i) * Math.log1p(-p));
             }
             return Math.min(1.0, sum);
         }
         double sum = 0.0;
         for (long i = k + 1; i <= n; i++) {
-            sum += Math.exp(lgamma(n + 1.0) - lgamma(i + 1.0) - lgamma(n - i + 1.0)
-                    + i * Math.log(p) + (n - i) * Math.log1p(-p));
+            sum +=
+                    Math.exp(
+                            lgamma(n + 1.0)
+                                    - lgamma(i + 1.0)
+                                    - lgamma(n - i + 1.0)
+                                    + i * Math.log(p)
+                                    + (n - i) * Math.log1p(-p));
         }
         return Math.max(0.0, 1.0 - sum);
     }
@@ -403,11 +458,16 @@ public final class Probability {
         long upper = Math.min(draws, successes);
         double logDenominator = logComb(total, draws);
         if (!cdf) {
-            return Math.exp(logComb(successes, k) + logComb(total - successes, draws - k) - logDenominator);
+            return Math.exp(
+                    logComb(successes, k) + logComb(total - successes, draws - k) - logDenominator);
         }
         double sum = 0.0;
         for (long i = lower; i <= k && i <= upper; i++) {
-            sum += Math.exp(logComb(successes, i) + logComb(total - successes, draws - i) - logDenominator);
+            sum +=
+                    Math.exp(
+                            logComb(successes, i)
+                                    + logComb(total - successes, draws - i)
+                                    - logDenominator);
         }
         return Math.min(1.0, sum);
     }
@@ -415,9 +475,10 @@ public final class Probability {
     // ------------------------------------------------------------ 数值内核
 
     private static final double[] LANCZOS = {
-            0.99999999999980993, 676.5203681218851, -1259.1392167224028,
-            771.32342877765313, -176.61502916214059, 12.507343278686905,
-            -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7};
+        0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+        771.32342877765313, -176.61502916214059, 12.507343278686905,
+        -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
+    };
 
     public static double lgamma(double x) {
         if (x < 0.5) {
@@ -501,8 +562,13 @@ public final class Probability {
         if (x >= 1.0) {
             return 1.0;
         }
-        double front = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b)
-                + a * Math.log(x) + b * Math.log1p(-x));
+        double front =
+                Math.exp(
+                        lgamma(a + b)
+                                - lgamma(a)
+                                - lgamma(b)
+                                + a * Math.log(x)
+                                + b * Math.log1p(-x));
         if (x < (a + 1.0) / (a + b + 2.0)) {
             return front * betaContinued(x, a, b) / a;
         }

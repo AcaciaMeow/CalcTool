@@ -4,7 +4,6 @@ import static ca.calctool.Lang.tr;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.Arrays;
 import java.util.Collections;
@@ -13,33 +12,87 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 内置函数与常量（方案 §2.5–§2.7）。
+ * 内置函数与常量。
  *
  * <p>角度处理：{@code radians} 由求值器决定（后缀 &gt; angle_mode &gt; 实参含 π）。
  * 对 {@code sin/cos/tan} 它是"输入是弧度"；对 {@code asin/acos/atan/atan2} 它是"输出用弧度"。
  */
 public final class Builtins {
 
-    private static final Set<String> FUNCTIONS = new HashSet<String>(Arrays.asList(
-            "sin", "cos", "tan", "asin", "acos", "atan", "atan2",
-            "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
-            "ln", "log", "lg", "lb", "exp", "sqrt", "cbrt", "sq", "cb", "pow",
-            "floor", "ceil", "trunc", "round", "sign", "abs",
-            "min", "max", "clamp", "mod", "gcd", "lcm", "hypot", "factorial",
-            "item", "stack",
-            "normpdf", "normcdf", "lnormpdf", "lnormcdf",
-            "exppdf", "expcdf", "unifpdf", "unifcdf",
-            "gammapdf", "gammacdf", "chi2pdf", "chi2cdf",
-            "tpdf", "tcdf", "fpdf", "fcdf", "betapdf", "betacdf",
-            "binompmf", "binomcdf", "poispmf", "poiscdf", "hyperpmf", "hypercdf"));
+    private static final Set<String> FUNCTIONS =
+            new HashSet<String>(
+                    Arrays.asList(
+                            "sin",
+                            "cos",
+                            "tan",
+                            "asin",
+                            "acos",
+                            "atan",
+                            "atan2",
+                            "sinh",
+                            "cosh",
+                            "tanh",
+                            "asinh",
+                            "acosh",
+                            "atanh",
+                            "ln",
+                            "log",
+                            "lg",
+                            "lb",
+                            "exp",
+                            "sqrt",
+                            "cbrt",
+                            "sq",
+                            "cb",
+                            "pow",
+                            "floor",
+                            "ceil",
+                            "trunc",
+                            "round",
+                            "sign",
+                            "abs",
+                            "min",
+                            "max",
+                            "clamp",
+                            "mod",
+                            "gcd",
+                            "lcm",
+                            "hypot",
+                            "factorial",
+                            "item",
+                            "stack",
+                            "normpdf",
+                            "normcdf",
+                            "lnormpdf",
+                            "lnormcdf",
+                            "exppdf",
+                            "expcdf",
+                            "unifpdf",
+                            "unifcdf",
+                            "gammapdf",
+                            "gammacdf",
+                            "chi2pdf",
+                            "chi2cdf",
+                            "tpdf",
+                            "tcdf",
+                            "fpdf",
+                            "fcdf",
+                            "betapdf",
+                            "betacdf",
+                            "binompmf",
+                            "binomcdf",
+                            "poispmf",
+                            "poiscdf",
+                            "hyperpmf",
+                            "hypercdf"));
 
-    private static final Set<String> CONSTANTS = new HashSet<String>(Arrays.asList(
-            "pi", "pai", "π", "e", "tau", "phi", "ans"));
+    private static final Set<String> CONSTANTS =
+            new HashSet<String>(Arrays.asList("pi", "pai", "π", "e", "tau", "phi", "ans"));
 
-    private static final Set<String> PI_NAMES = new HashSet<String>(Arrays.asList("pi", "pai", "π"));
+    private static final Set<String> PI_NAMES =
+            new HashSet<String>(Arrays.asList("pi", "pai", "π"));
 
-    private Builtins() {
-    }
+    private Builtins() {}
 
     // ------------------------------------------------------------ 符号
 
@@ -83,8 +136,11 @@ public final class Builtins {
         if (name.equals("clamp")) {
             return tr("math.usage.clamp");
         }
-        if (name.equals("min") || name.equals("max") || name.equals("gcd")
-                || name.equals("lcm") || name.equals("hypot")) {
+        if (name.equals("min")
+                || name.equals("max")
+                || name.equals("gcd")
+                || name.equals("lcm")
+                || name.equals("hypot")) {
             return name + "(a,b,…)";
         }
         if (name.equals("item") || name.equals("stack")) {
@@ -112,7 +168,7 @@ public final class Builtins {
     }
 
     /**
-     * 参数个数范围（方案 §2.5）。变参函数登记成 {@code 2..MAX_ARGS}，
+     * 参数个数范围。变参函数登记成 {@code 2..MAX_ARGS}，
      * 解析器与求值器都从这张表取，不再各自硬编码。
      */
     public static int[] arityOf(String name) {
@@ -120,8 +176,11 @@ public final class Builtins {
         if (probability != null) {
             return probability;
         }
-        if (name.equals("min") || name.equals("max") || name.equals("gcd")
-                || name.equals("lcm") || name.equals("hypot")) {
+        if (name.equals("min")
+                || name.equals("max")
+                || name.equals("gcd")
+                || name.equals("lcm")
+                || name.equals("hypot")) {
             return new int[] {2, Limits.MAX_ARGS};
         }
         if (name.equals("clamp")) {
@@ -189,8 +248,12 @@ public final class Builtins {
             arity(name, args, 2);
             return angleOut(Math.atan2(args.get(0).toDouble(), args.get(1).toDouble()), radians);
         }
-        if (name.equals("sinh") || name.equals("cosh") || name.equals("tanh")
-                || name.equals("asinh") || name.equals("acosh") || name.equals("atanh")) {
+        if (name.equals("sinh")
+                || name.equals("cosh")
+                || name.equals("tanh")
+                || name.equals("asinh")
+                || name.equals("acosh")
+                || name.equals("atanh")) {
             arity(name, args, 1);
             return hyperbolic(name, args.get(0));
         }
@@ -393,7 +456,9 @@ public final class Builtins {
         if (v <= 0.0) {
             throw CalcException.domain(tr("math.positive", name));
         }
-        if (x.isExact() && x.asExact().isInteger() && x.asExact().numerator().equals(BigInteger.ONE)) {
+        if (x.isExact()
+                && x.asExact().isInteger()
+                && x.asExact().numerator().equals(BigInteger.ONE)) {
             return Value.ZERO;
         }
         return Value.ofDouble(name.equals("ln") ? Math.log(v) : Math.log(v) / Math.log(2.0));
@@ -406,7 +471,9 @@ public final class Builtins {
         if (base.signum() <= 0 || base.compareTo(Value.ONE) == 0) {
             throw CalcException.domain(tr("math.log_base"));
         }
-        if (x.isExact() && base.isExact() && base.asExact().isInteger()
+        if (x.isExact()
+                && base.isExact()
+                && base.asExact().isInteger()
                 && base.asExact().numerator().compareTo(BigInteger.ONE) > 0) {
             Integer k = Exactness.logExact(x.asExact(), base.asExact().numerator());
             if (k != null) {
@@ -578,7 +645,8 @@ public final class Builtins {
             }
             stack = s.intValue();
         }
-        String text = name.equals("item") ? InventoryText.item(n, stack) : InventoryText.stack(n, stack);
+        String text =
+                name.equals("item") ? InventoryText.item(n, stack) : InventoryText.stack(n, stack);
         return Value.text(text);
     }
 

@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 词法分析（方案 §2.1）。
+ * 词法分析。
  *
  * <p>先把全角字符归一化，再切 token。数字字面量在词法阶段就解析成精确有理数。
  */
@@ -46,38 +46,60 @@ public final class Lexer {
     }
 
     private static char normalizeChar(char c) {
-        if (c >= '\uFF10' && c <= '\uFF19') {           // ０-９
+        if (c >= '\uFF10' && c <= '\uFF19') { // ０-９
             return (char) (c - '\uFF10' + '0');
         }
-        if (c >= '\uFF21' && c <= '\uFF3A') {           // Ａ-Ｚ
+        if (c >= '\uFF21' && c <= '\uFF3A') { // Ａ-Ｚ
             return (char) (c - '\uFF21' + 'A');
         }
-        if (c >= '\uFF41' && c <= '\uFF5A') {           // ａ-ｚ
+        if (c >= '\uFF41' && c <= '\uFF5A') { // ａ-ｚ
             return (char) (c - '\uFF41' + 'a');
         }
         switch (c) {
-            case '\uFF0B': return '+';
-            case '\uFF0D': return '-';
-            case '\uFF0A': return '*';
-            case '\uFF0F': return '/';
-            case '\uFF05': return '%';
-            case '\uFF3E': return '^';
-            case '\uFF01': return '!';
-            case '\uFF08': return '(';
-            case '\uFF09': return ')';
-            case '\uFF3B': return '[';
-            case '\uFF3D': return ']';
-            case '\uFF0C': return ',';
-            case '\uFF1B': return ';';
-            case '\uFF1D': return '=';
-            case '\uFF3C': return '\\';
-            case '\u3001': return '\\';   // 、 —— 中文标点下按 \ 出来的就是它
-            case '\uFF5E': return '~';
-            case '\u301C': return '~';
-            case '\uFF20': return '@';
-            case '\uFF0E': return '.';
-            case '\uFF1A': return ':';
-            default: return c;
+            case '\uFF0B':
+                return '+';
+            case '\uFF0D':
+                return '-';
+            case '\uFF0A':
+                return '*';
+            case '\uFF0F':
+                return '/';
+            case '\uFF05':
+                return '%';
+            case '\uFF3E':
+                return '^';
+            case '\uFF01':
+                return '!';
+            case '\uFF08':
+                return '(';
+            case '\uFF09':
+                return ')';
+            case '\uFF3B':
+                return '[';
+            case '\uFF3D':
+                return ']';
+            case '\uFF0C':
+                return ',';
+            case '\uFF1B':
+                return ';';
+            case '\uFF1D':
+                return '=';
+            case '\uFF3C':
+                return '\\';
+            case '\u3001':
+                return '\\'; // 、 —— 中文标点下按 \ 出来的就是它
+            case '\uFF5E':
+                return '~';
+            case '\u301C':
+                return '~';
+            case '\uFF20':
+                return '@';
+            case '\uFF0E':
+                return '.';
+            case '\uFF1A':
+                return ':';
+            default:
+                return c;
         }
     }
 
@@ -93,7 +115,8 @@ public final class Lexer {
             int start = pos;
             char c = src.charAt(pos);
 
-            if (isDigit(c) || (c == '.' && pos + 1 < src.length() && isDigit(src.charAt(pos + 1)))) {
+            if (isDigit(c)
+                    || (c == '.' && pos + 1 < src.length() && isDigit(src.charAt(pos + 1)))) {
                 out.add(number(start));
                 continue;
             }
@@ -128,10 +151,13 @@ public final class Lexer {
                         }
                     }
                 }
-                // An explicit numbered call must not silently bind to a shorter prefix after deletion.
+                // An explicit numbered call must not silently bind to a shorter prefix after
+                // deletion.
                 int next = pos;
                 while (next < src.length() && Character.isWhitespace(src.charAt(next))) next++;
-                if (next < src.length() && src.charAt(next) == '(' && isDigit(run.charAt(run.length()-1))
+                if (next < src.length()
+                        && src.charAt(next) == '('
+                        && isDigit(run.charAt(run.length() - 1))
                         && (name == null || !Builtins.isFunction(name))) {
                     name = run;
                     end = pos;
@@ -149,7 +175,7 @@ public final class Lexer {
                 pos = end;
                 continue;
             }
-            if (c == '\u03C0') {          // π
+            if (c == '\u03C0') { // π
                 pos++;
                 out.add(new Token(Token.Kind.IDENT, "\u03C0", start, pos, null));
                 continue;
@@ -208,24 +234,42 @@ public final class Lexer {
 
     private static Token.Kind operator(char c) {
         switch (c) {
-            case '+': return Token.Kind.PLUS;
-            case '-': return Token.Kind.MINUS;
-            case '*': return Token.Kind.STAR;
-            case '/': return Token.Kind.SLASH;
-            case '\\': return Token.Kind.BACKSLASH;
-            case '%': return Token.Kind.PERCENT;
-            case '^': return Token.Kind.CARET;
-            case '!': return Token.Kind.BANG;
-            case '(': return Token.Kind.LPAREN;
-            case ')': return Token.Kind.RPAREN;
-            case '[': return Token.Kind.LBRACKET;
-            case ']': return Token.Kind.RBRACKET;
-            case ',': return Token.Kind.COMMA;
-            case ';': return Token.Kind.SEMI;
-            case '=': return Token.Kind.EQUALS;
-            case '~': return Token.Kind.TILDE;
-            case '@': return Token.Kind.AT;
-            default: return null;
+            case '+':
+                return Token.Kind.PLUS;
+            case '-':
+                return Token.Kind.MINUS;
+            case '*':
+                return Token.Kind.STAR;
+            case '/':
+                return Token.Kind.SLASH;
+            case '\\':
+                return Token.Kind.BACKSLASH;
+            case '%':
+                return Token.Kind.PERCENT;
+            case '^':
+                return Token.Kind.CARET;
+            case '!':
+                return Token.Kind.BANG;
+            case '(':
+                return Token.Kind.LPAREN;
+            case ')':
+                return Token.Kind.RPAREN;
+            case '[':
+                return Token.Kind.LBRACKET;
+            case ']':
+                return Token.Kind.RBRACKET;
+            case ',':
+                return Token.Kind.COMMA;
+            case ';':
+                return Token.Kind.SEMI;
+            case '=':
+                return Token.Kind.EQUALS;
+            case '~':
+                return Token.Kind.TILDE;
+            case '@':
+                return Token.Kind.AT;
+            default:
+                return null;
         }
     }
 

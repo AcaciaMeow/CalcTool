@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * 两个配置文件（方案 §7）：
+ * 两个配置文件：
  * <ul>
  *   <li>{@code calctool-base.json}——基本参数与信号预设；</li>
  *   <li>{@code calctool-functions.txt}——用户函数，一行一条 {@code /c def} 命令，可手写。</li>
@@ -29,8 +29,10 @@ public final class Config {
 
     /** 基本参数文件名（放在 {@code .minecraft/config/} 下）。 */
     public static final String BASE_FILE = "calctool-base.json";
+
     /** 用户函数文件名。 */
     public static final String FUNCTIONS_FILE = "calctool-functions.txt";
+
     /** 旧版单文件配置，存在时自动迁移。 */
     public static final String LEGACY_FILE = "chatcalc.json";
 
@@ -40,19 +42,29 @@ public final class Config {
 
     /** 输出固定小数位，1–15。 */
     public int decimalDigits = DEFAULT_DIGITS;
+
     /** {@code auto} / {@code deg} / {@code rad}。 */
     public String angleMode = "auto";
+
     /** 聊天框上方实时预览。 */
     public boolean displayAbove = true;
+
     public boolean shortCommand = true;
     public String dimensionMode = "auto";
+
     public static boolean validDimensionMode(String mode) {
         return "auto".equals(mode) || "both".equals(mode) || "off".equals(mode);
     }
-    private final Map<String,Object> preserved = new LinkedHashMap<>();
+
+    private final Map<String, Object> preserved = new LinkedHashMap<>();
+
     /** 精确阈值：非整数的分子/分母超过 10^n 就降级 double。 */
     public int exactDigits = -1;
-    public String fractionLimit() { return exactDigits < 0 ? "int64" : "digits:" + exactDigits; }
+
+    public String fractionLimit() {
+        return exactDigits < 0 ? "int64" : "digits:" + exactDigits;
+    }
+
     /** 信号强度预设。 */
     public final List<Preset> presets = new ArrayList<Preset>();
 
@@ -70,12 +82,18 @@ public final class Config {
 
         /** Old installations stored default names in Chinese. Keep custom labels literal. */
         public String displayLabel() {
-            if (label.equals("calctool.preset.pot") || (slots == 1 && label.equals("陶罐"))) return tr("preset.pot");
-            if (label.equals("calctool.preset.furnace") || (slots == 3 && label.equals("炉子"))) return tr("preset.furnace");
-            if (label.equals("calctool.preset.hopper") || (slots == 5 && label.equals("漏斗/酿造台"))) return tr("preset.hopper");
-            if (label.equals("calctool.preset.dropper") || (slots == 9 && label.equals("投掷器"))) return tr("preset.dropper");
-            if (label.equals("calctool.preset.chest") || (slots == 27 && label.equals("箱子/盒子"))) return tr("preset.chest");
-            if (label.equals("calctool.preset.double_chest") || (slots == 54 && label.equals("大箱子"))) return tr("preset.double_chest");
+            if (label.equals("calctool.preset.pot") || (slots == 1 && label.equals("陶罐")))
+                return tr("preset.pot");
+            if (label.equals("calctool.preset.furnace") || (slots == 3 && label.equals("炉子")))
+                return tr("preset.furnace");
+            if (label.equals("calctool.preset.hopper") || (slots == 5 && label.equals("漏斗/酿造台")))
+                return tr("preset.hopper");
+            if (label.equals("calctool.preset.dropper") || (slots == 9 && label.equals("投掷器")))
+                return tr("preset.dropper");
+            if (label.equals("calctool.preset.chest") || (slots == 27 && label.equals("箱子/盒子")))
+                return tr("preset.chest");
+            if (label.equals("calctool.preset.double_chest")
+                    || (slots == 54 && label.equals("大箱子"))) return tr("preset.double_chest");
             return label;
         }
     }
@@ -125,7 +143,9 @@ public final class Config {
 
     public static Path functionsPath(Path base) {
         Path parent = base.getParent();
-        return parent == null ? base.getFileSystem().getPath(FUNCTIONS_FILE) : parent.resolve(FUNCTIONS_FILE);
+        return parent == null
+                ? base.getFileSystem().getPath(FUNCTIONS_FILE)
+                : parent.resolve(FUNCTIONS_FILE);
     }
 
     // ------------------------------------------------------------ 读写
@@ -170,7 +190,9 @@ public final class Config {
             c.functionsFile = funcsPath;
             c.loadFunctions(functions, warn);
             try {
-                Files.copy(base, base.resolveSibling(BASE_FILE + "." + System.currentTimeMillis() + ".bak"));
+                Files.copy(
+                        base,
+                        base.resolveSibling(BASE_FILE + "." + System.currentTimeMillis() + ".bak"));
                 atomicWrite(base, c.toJson());
             } catch (IOException failure) {
                 warn.accept(tr("config.backup_failed", failure.getMessage()));
@@ -204,7 +226,7 @@ public final class Config {
         try {
             if (Files.exists(c.functionsFile)) {
                 functions.clear();
-                c.loadFunctions(functions,warn);
+                c.loadFunctions(functions, warn);
                 c.saveBase();
             } else c.save(functions);
             warn.accept(tr("config.migrated", BASE_FILE, FUNCTIONS_FILE));
@@ -232,19 +254,23 @@ public final class Config {
         String limit = Json.asString(root.get("fraction_limit"), "");
         if (!limit.isEmpty()) {
             exact = -1;
-            if (limit.matches("digits:([0-9]|1[0-9])")) exact = Integer.parseInt(limit.substring(7));
+            if (limit.matches("digits:([0-9]|1[0-9])"))
+                exact = Integer.parseInt(limit.substring(7));
             else if (!limit.equals("int64")) warn.accept(tr("config.invalid_limit"));
         }
         c.exactDigits = exact < 0 || exact > 19 ? -1 : exact;
         Limits.setExactDigits(c.exactDigits);
 
-        String mode = Json.asString(root.get("angle_mode"), "auto").toLowerCase(java.util.Locale.ROOT);
+        String mode =
+                Json.asString(root.get("angle_mode"), "auto").toLowerCase(java.util.Locale.ROOT);
         if (!mode.equals("auto") && !mode.equals("deg") && !mode.equals("rad")) {
             warn.accept(tr("config.invalid_angle"));
             mode = "auto";
         }
         c.angleMode = mode;
-        String dimension = Json.asString(root.get("dimension_mode"), "auto").toLowerCase(java.util.Locale.ROOT);
+        String dimension =
+                Json.asString(root.get("dimension_mode"), "auto")
+                        .toLowerCase(java.util.Locale.ROOT);
         if (validDimensionMode(dimension)) c.dimensionMode = dimension;
         else warn.accept(tr("config.invalid_dimension"));
         c.displayAbove = Json.asBoolean(root.get("display_above"), true);
@@ -255,7 +281,8 @@ public final class Config {
             List<Object> raw = Json.asArray(root.get("signal_presets"), "signal_presets");
             for (int i = 0; i < raw.size(); i++) {
                 try {
-                    Map<String, Object> item = Json.asObject(raw.get(i), "signal_presets[" + i + "]");
+                    Map<String, Object> item =
+                            Json.asObject(raw.get(i), "signal_presets[" + i + "]");
                     String label = Json.asString(item.get("label"), null);
                     int slots = Json.asInt(item.get("slots"), -1);
                     if (label == null || label.trim().isEmpty() || slots < 1 || slots > 54) {
@@ -279,7 +306,8 @@ public final class Config {
             Map<String, Object> map = Json.asObject(rawFunctions, "user_functions");
             for (Map.Entry<String, Object> e : map.entrySet()) {
                 try {
-                    Map<String, Object> f = Json.asObject(e.getValue(), "user_functions." + e.getKey());
+                    Map<String, Object> f =
+                            Json.asObject(e.getValue(), "user_functions." + e.getKey());
                     List<Object> rawParams = Json.asArray(f.get("params"), "params");
                     String[] params = new String[rawParams.size()];
                     for (int i = 0; i < params.length; i++) {
@@ -289,8 +317,13 @@ public final class Config {
                     if (body == null) {
                         throw new IllegalArgumentException(tr("config.missing_body"));
                     }
-                    String signature=e.getKey()+(params.length==0?"":"("+String.join(",",params)+")");
-                    functions.loadDefinition(e.getKey(), params, body,"/c def "+signature+" "+body);
+                    String signature =
+                            e.getKey()
+                                    + (params.length == 0
+                                            ? ""
+                                            : "(" + String.join(",", params) + ")");
+                    functions.loadDefinition(
+                            e.getKey(), params, body, "/c def " + signature + " " + body);
                 } catch (RuntimeException ex) {
                     warn.accept(tr("config.skipped_function", e.getKey(), ex.getMessage()));
                 }
@@ -321,7 +354,10 @@ public final class Config {
         try {
             Files.write(tmp, value.getBytes(StandardCharsets.UTF_8));
             try {
-                Files.move(tmp, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                Files.move(
+                        tmp,
+                        target,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE,
                         java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             } catch (java.nio.file.AtomicMoveNotSupportedException ex) {
                 Files.move(tmp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -357,7 +393,7 @@ public final class Config {
         sb.append("# ").append(tr("config.file.title")).append('\n');
         sb.append("# ").append(tr("config.file.example")).append('\n');
         sb.append("# ").append(tr("config.file.delete")).append('\n');
-        for(String original:functions.disabledDefinitions()) sb.append(original).append('\n');
+        for (String original : functions.disabledDefinitions()) sb.append(original).append('\n');
         for (UserFunctions.Function f : functions.all()) {
             sb.append("/c def ").append(f.name);
             if (f.params.length > 0) {
@@ -395,7 +431,7 @@ public final class Config {
             }
             try {
                 Definition d = parseLine(line);
-                functions.loadDefinition(d.name,d.params,d.body,line);
+                functions.loadDefinition(d.name, d.params, d.body, line);
             } catch (RuntimeException e) {
                 warn.accept(tr("config.functions_line", (i + 1), e.getMessage()));
             }
@@ -441,12 +477,13 @@ public final class Config {
         if (name.isEmpty() || rest.isEmpty()) {
             throw new IllegalArgumentException(tr("config.incomplete"));
         }
-        return new Definition(name,params,rest);
+        return new Definition(name, params, rest);
     }
 
     private static final class Definition {
         final String name, body;
         final String[] params;
+
         Definition(String name, String[] params, String body) {
             this.name = name;
             this.params = params;
@@ -456,7 +493,8 @@ public final class Config {
 
     /** Replace only the requested overload, or delete every overload of a name.
      * Keep unrelated comments, invalid lines and user ordering in hand-edited files. */
-    public void saveDefinition(String name, UserFunctions.Function value, UserFunctions functions) throws IOException {
+    public void saveDefinition(String name, UserFunctions.Function value, UserFunctions functions)
+            throws IOException {
         if (functionsFile == null) throw new IOException(tr("config.no_path"));
         if (!Files.exists(functionsFile)) {
             atomicWrite(functionsFile, toFunctionsText(functions));
@@ -465,7 +503,8 @@ public final class Config {
         List<String> lines = Files.readAllLines(functionsFile, StandardCharsets.UTF_8);
         boolean bom = !lines.isEmpty() && lines.get(0).startsWith("\uFEFF");
         if (bom) lines.set(0, lines.get(0).substring(1));
-        String replacement = value == null ? null : "/c def " + value.signature() + " " + value.body;
+        String replacement =
+                value == null ? null : "/c def " + value.signature() + " " + value.body;
         List<String> out = new ArrayList<>();
         int match = -1;
         for (String raw : lines) {
@@ -485,8 +524,8 @@ public final class Config {
         }
         if (value != null) {
             if (match < 0) out.add(replacement);
-            else out.set(match,replacement);
+            else out.set(match, replacement);
         }
-        atomicWrite(functionsFile, (bom ? "\uFEFF" : "") + String.join("\n",out) + "\n");
+        atomicWrite(functionsFile, (bom ? "\uFEFF" : "") + String.join("\n", out) + "\n");
     }
 }

@@ -16,8 +16,7 @@ import java.util.Map;
  */
 public final class Json {
 
-    private Json() {
-    }
+    private Json() {}
 
     // ------------------------------------------------------------ 解析
 

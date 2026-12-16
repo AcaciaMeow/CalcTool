@@ -26,7 +26,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * {@code /c} 命令（方案 §6）。
+ * {@code /c} 命令。
  *
  * <p>这一层不碰 Minecraft：参数是纯文本，输出是若干行带 {@code §} 颜色码的字符串，
  * 游戏里再由聊天层逐行发出去。
@@ -52,11 +52,15 @@ public final class Commands {
     public static final class Reply {
         /** false 表示不是本模组的命令，交给服务端。 */
         public final boolean handled;
+
         public final List<String> lines;
+
         /** 非 null = 这条回复要作为普通聊天消息发给别人（{@code /c … @a}），逐行一条。 */
         public final List<String> broadcast;
+
         /** Private messages must never be passed to the public chat sender. */
         public final List<String> whispers;
+
         /** 行号 → 该行里可以点击复制的子串（按出现顺序）；只影响客户端显示。 */
         public final Map<Integer, List<String>> copies = new LinkedHashMap<Integer, List<String>>();
 
@@ -64,11 +68,15 @@ public final class Commands {
         public final Map<Integer, List<HelpBook.Part>> parts = new LinkedHashMap<>();
 
         private Reply(boolean handled, List<String> lines, List<String> broadcast) {
-            this(handled,lines,broadcast,null);
+            this(handled, lines, broadcast, null);
         }
 
-        private Reply(boolean handled,List<String> lines,List<String> broadcast,List<String> whispers) {
-            this.whispers=whispers;
+        private Reply(
+                boolean handled,
+                List<String> lines,
+                List<String> broadcast,
+                List<String> whispers) {
+            this.whispers = whispers;
             this.handled = handled;
             this.lines = lines;
             this.broadcast = broadcast;
@@ -110,17 +118,17 @@ public final class Commands {
         }
 
         Reply withBroadcast(List<String> texts) {
-            return withDelivery(texts,null);
+            return withDelivery(texts, null);
         }
 
-        Reply withWhispers(String player,List<String> texts) {
-            List<String> commands=new ArrayList<>();
-            for(String text:texts)commands.add("msg "+player+" "+text);
-            return withDelivery(null,commands);
+        Reply withWhispers(String player, List<String> texts) {
+            List<String> commands = new ArrayList<>();
+            for (String text : texts) commands.add("msg " + player + " " + text);
+            return withDelivery(null, commands);
         }
 
-        private Reply withDelivery(List<String> texts,List<String> commands){
-            Reply out = new Reply(handled, lines, texts,commands);
+        private Reply withDelivery(List<String> texts, List<String> commands) {
+            Reply out = new Reply(handled, lines, texts, commands);
             out.copies.putAll(copies);
             out.parts.putAll(parts);
             return out;
@@ -155,27 +163,38 @@ public final class Commands {
         public final Path configFile;
         public final Consumer<String> log;
         public Config config;
+
         /** 游戏内由兼容层注入；纯测试里可以是 {@code null}。 */
         public Shortcuts.World world;
-        private java.lang.ref.WeakReference<Object> connection = new java.lang.ref.WeakReference<>(null);
+
+        private java.lang.ref.WeakReference<Object> connection =
+                new java.lang.ref.WeakReference<>(null);
         private final java.util.Set<String> notified = new java.util.HashSet<>();
 
         public void warnConflicts(Consumer<String> sink) {
-            List<String> conflicts=functions.takeConflicts();
-            if(conflicts.isEmpty())return;
-            Object session=world==null?null:world.sessionIdentity();
-            if(connection.get()!=session) {
+            List<String> conflicts = functions.takeConflicts();
+            if (conflicts.isEmpty()) return;
+            Object session = world == null ? null : world.sessionIdentity();
+            if (connection.get() != session) {
                 notified.clear();
-                connection=new java.lang.ref.WeakReference<>(session);
+                connection = new java.lang.ref.WeakReference<>(session);
             }
-            for(String name:conflicts) if(notified.add(name))
-                sink.accept(tr("command.conflict",name,Config.FUNCTIONS_FILE));
+            for (String name : conflicts)
+                if (notified.add(name))
+                    sink.accept(tr("command.conflict", name, Config.FUNCTIONS_FILE));
         }
+
         /** 本次 {@code /c … @a} 要求把结果发到聊天（由 {@link #handle} 临时置位）。 */
         public boolean broadcastWanted;
+
         public HelpBook.Metrics metrics = new HelpBook.Metrics() {};
 
-        public Context(Env env, Config config, UserFunctions functions, Path configFile, Consumer<String> log) {
+        public Context(
+                Env env,
+                Config config,
+                UserFunctions functions,
+                Path configFile,
+                Consumer<String> log) {
             this.env = env;
             this.config = config;
             this.functions = functions;
@@ -190,7 +209,7 @@ public final class Commands {
         /** @return 保存失败的提示，成功返回 null */
         public String save(String name, UserFunctions.Function value) {
             try {
-                if (name != null) config.saveDefinition(name,value,functions);
+                if (name != null) config.saveDefinition(name, value, functions);
                 else config.saveBase();
                 return null;
             } catch (IOException e) {
@@ -199,8 +218,7 @@ public final class Commands {
         }
     }
 
-    private Commands() {
-    }
+    private Commands() {}
 
     public static boolean matches(String message) {
         String t = message == null ? "" : message.trim();
@@ -250,8 +268,8 @@ public final class Commands {
         String head = firstWord(body);
         String rest = body.substring(head.length()).trim();
         String key = head.toLowerCase(Locale.ROOT);
-        if(UserFunctions.isCommand(key))ctx.functions.invoked(key);
-        if(key.equals("here") || key.equals("look"))return PositionCommand.run(key,rest,ctx);
+        if (UserFunctions.isCommand(key)) ctx.functions.invoked(key);
+        if (key.equals("here") || key.equals("look")) return PositionCommand.run(key, rest, ctx);
         if (key.equals("def")) {
             return def(rest, ctx);
         }
@@ -362,10 +380,9 @@ public final class Commands {
                 sb.append(tr("command.def.replaced"));
             } else if (hadName) {
                 sb.append(tr("command.def.overload", name, ctx.functions.overloads(name).size()));
-
             }
             sb.append(tr("command.def.total", ctx.functions.size()));
-            String problem = ctx.save(name,f);
+            String problem = ctx.save(name, f);
             if (problem != null) {
                 sb.append('\n').append(tr("command.save_failed", problem));
             }
@@ -389,10 +406,9 @@ public final class Commands {
         if (removed == 0) {
             return Reply.of(tr("command.del.missing", name));
         }
-        String problem = ctx.save(name,null);
-        String done = removed > 1
-                ? tr("command.del.many", name, removed)
-                : tr("command.del.one", name);
+        String problem = ctx.save(name, null);
+        String done =
+                removed > 1 ? tr("command.del.many", name, removed) : tr("command.del.one", name);
         if (problem != null) {
             return Reply.of(done, tr("command.save_failed", problem));
         }
@@ -400,20 +416,26 @@ public final class Commands {
     }
 
     private static Reply listcustom(String arg, Context ctx) {
-        int page = 1, pageSize = 20, pages = Math.max(1, (ctx.functions.size()+pageSize-1)/pageSize);
+        int page = 1,
+                pageSize = 20,
+                pages = Math.max(1, (ctx.functions.size() + pageSize - 1) / pageSize);
         try {
             if (!arg.isEmpty()) page = Integer.parseInt(arg);
-        } catch (NumberFormatException e) { page = 0; }
+        } catch (NumberFormatException e) {
+            page = 0;
+        }
         if (page < 1 || page > pages) return Reply.of(tr("command.list.usage", pages));
         List<String> lines = new ArrayList<String>();
-        lines.add(tr("command.list.count", ctx.functions.size()) + (pages > 1 ? tr("command.list.page", page, pages) : ""));
+        lines.add(
+                tr("command.list.count", ctx.functions.size())
+                        + (pages > 1 ? tr("command.list.page", page, pages) : ""));
         if (ctx.functions.size() == 0) {
             lines.add(tr("command.list.empty"));
         }
         int index = 0;
         for (UserFunctions.Function f : ctx.functions.all()) {
             if (index >= page * pageSize) break;
-            if (index++ < (page-1) * pageSize) continue;
+            if (index++ < (page - 1) * pageSize) continue;
             lines.add("§7" + f.signature() + " §f= §f" + f.body);
         }
         return Reply.of(lines);
@@ -510,8 +532,8 @@ public final class Commands {
             }
         }
         List<String> lines = new ArrayList<String>();
-        String head = signal > 15 ? tr("signal.overflow", signal, m)
-                : tr("signal.normal", signal, m);
+        String head =
+                signal > 15 ? tr("signal.overflow", signal, m) : tr("signal.normal", signal, m);
         lines.add(head);
         for (String[] row : rows) {
             lines.add(row[0]);
@@ -537,25 +559,30 @@ public final class Commands {
             if (high < low) {
                 high = low;
             }
-            StringBuilder detail = new StringBuilder(InventoryText.signalOverflow(BigInteger.valueOf(low), m));
+            StringBuilder detail =
+                    new StringBuilder(InventoryText.signalOverflow(BigInteger.valueOf(low), m));
             if (low != high) {
-                detail.append('~').append(InventoryText.signalOverflow(BigInteger.valueOf(high), m));
+                detail.append('~')
+                        .append(InventoryText.signalOverflow(BigInteger.valueOf(high), m));
             }
             String range = low == high ? String.valueOf(low) : low + "~" + high;
             String line = tr("signal.range", pad(label, slots), range, detail);
-            return low == high ? new String[]{line, range}
-                    : new String[]{line, String.valueOf(low), String.valueOf(high)};
+            return low == high
+                    ? new String[] {line, range}
+                    : new String[] {line, String.valueOf(low), String.valueOf(high)};
         }
         long min = minItems(slots, signal, m);
         long max = maxItems(slots, signal, m);
-        StringBuilder detail = new StringBuilder(InventoryText.signalChest(BigInteger.valueOf(min), m));
+        StringBuilder detail =
+                new StringBuilder(InventoryText.signalChest(BigInteger.valueOf(min), m));
         if (min != max) {
             detail.append('~').append(InventoryText.signalChest(BigInteger.valueOf(max), m));
         }
         String range = min == max ? String.valueOf(min) : min + "~" + max;
         String line = tr("signal.range", pad(label, slots), range, detail);
-        return min == max ? new String[]{line, range}
-                : new String[]{line, String.valueOf(min), String.valueOf(max)};
+        return min == max
+                ? new String[] {line, range}
+                : new String[] {line, String.valueOf(min), String.valueOf(max)};
     }
 
     /** {@code /c signallist <槽位> [堆叠]}：1–15 每级最少物品数。 */
@@ -589,12 +616,20 @@ public final class Commands {
         lines.add(tr("command.signallist.header", slots, m, capacity));
         double avg = capacity / 14.0;
         long avgCeil = (long) Math.ceil(avg - 1e-9);
-        lines.add(tr("command.signallist.average", trimNumber(avg), InventoryText.signalChest(BigInteger.valueOf(avgCeil), m)));
+        lines.add(
+                tr(
+                        "command.signallist.average",
+                        trimNumber(avg),
+                        InventoryText.signalChest(BigInteger.valueOf(avgCeil), m)));
 
         for (int s = 1; s <= 15; s++) {
             long min = minItems(slots, s, m);
-            lines.add(tr("command.signallist.level", s, min, InventoryText.signalChest(BigInteger.valueOf(min), m)));
-
+            lines.add(
+                    tr(
+                            "command.signallist.level",
+                            s,
+                            min,
+                            InventoryText.signalChest(BigInteger.valueOf(min), m)));
         }
         Reply reply = Reply.of(lines).copy(0, String.valueOf(capacity)).copy(1, trimNumber(avg));
         for (int s = 1; s <= 15; s++) {
@@ -656,6 +691,7 @@ public final class Commands {
         }
         return s;
     }
+
     private static String pad(String label, int slots) {
         String s = tr("command.signal.label", label, slots);
         int width = 0;
@@ -674,7 +710,11 @@ public final class Commands {
     private static Reply config(String rest, Context ctx) {
         if (rest.isEmpty()) {
             List<String> lines = new ArrayList<String>();
-            lines.add(tr("command.config.paths", ctx.configFile, Config.functionsPath(ctx.configFile)));
+            lines.add(
+                    tr(
+                            "command.config.paths",
+                            ctx.configFile,
+                            Config.functionsPath(ctx.configFile)));
             lines.add("§7decimal_digits §f" + ctx.config.decimalDigits);
             lines.add("§7fraction_limit §f" + ctx.config.fractionLimit());
             lines.add("§7angle_mode §f" + ctx.config.angleMode);
@@ -710,7 +750,7 @@ public final class Commands {
             if (!value.equalsIgnoreCase("int64")) {
                 if (!value.matches("(digits:)?([0-9]|1[0-9])"))
                     return Reply.of(tr("command.config.limit"));
-                limit = Integer.parseInt(value.substring(value.indexOf(':' ) + 1));
+                limit = Integer.parseInt(value.substring(value.indexOf(':') + 1));
             }
             ctx.config.exactDigits = limit;
             ca.calctool.math.Limits.setExactDigits(limit);
@@ -721,16 +761,20 @@ public final class Commands {
             }
             ctx.config.angleMode = v;
         } else if (key.equals("dimension_mode")) {
-            String v=value.toLowerCase(Locale.ROOT);
-            if(!Config.validDimensionMode(v))return Reply.of(tr("command.config.dimension"));
-            ctx.config.dimensionMode=v;
+            String v = value.toLowerCase(Locale.ROOT);
+            if (!Config.validDimensionMode(v)) return Reply.of(tr("command.config.dimension"));
+            ctx.config.dimensionMode = v;
         } else if (key.equals("short_command")) {
             if (!value.matches("(?i)true|false")) return Reply.of(tr("command.config.alias"));
             ctx.config.shortCommand = Boolean.parseBoolean(value);
         } else if (key.equals("display_above")) {
-            if (value.equalsIgnoreCase("true") || value.equalsIgnoreCase("on") || value.equals("1")) {
+            if (value.equalsIgnoreCase("true")
+                    || value.equalsIgnoreCase("on")
+                    || value.equals("1")) {
                 ctx.config.displayAbove = true;
-            } else if (value.equalsIgnoreCase("false") || value.equalsIgnoreCase("off") || value.equals("0")) {
+            } else if (value.equalsIgnoreCase("false")
+                    || value.equalsIgnoreCase("off")
+                    || value.equals("0")) {
                 ctx.config.displayAbove = false;
             } else {
                 return Reply.of(tr("command.config.display"));
@@ -738,9 +782,10 @@ public final class Commands {
         } else {
             return Reply.of(tr("command.config.unknown", key));
         }
-        String problem = ctx.save(null,null);
+        String problem = ctx.save(null, null);
         if (problem != null) {
-            return Reply.of(tr("command.config.set", key, value), tr("command.save_failed", problem));
+            return Reply.of(
+                    tr("command.config.set", key, value), tr("command.save_failed", problem));
         }
         return Reply.of(tr("command.config.set", key, value));
     }
@@ -749,29 +794,25 @@ public final class Commands {
     private static String describe(String key, Context ctx) {
         if (key.equals("decimal_digits")) {
             return tr("command.describe.digits", ctx.config.decimalDigits);
-
         }
         if (key.equals("exact_digits") || key.equals("fraction_limit")) {
             return tr("command.describe.limit", ctx.config.fractionLimit());
-
         }
         if (key.equals("angle_mode")) {
             return tr("command.describe.angle", ctx.config.angleMode);
-
         }
-        if (key.equals("dimension_mode")) return tr("command.describe.dimension",ctx.config.dimensionMode);
-        if (key.equals("short_command")) return tr("command.describe.alias", ctx.config.shortCommand);
+        if (key.equals("dimension_mode"))
+            return tr("command.describe.dimension", ctx.config.dimensionMode);
+        if (key.equals("short_command"))
+            return tr("command.describe.alias", ctx.config.shortCommand);
         if (key.equals("display_above")) {
             return tr("command.describe.display", ctx.config.displayAbove);
-
         }
         if (key.equals("signal_presets")) {
             return tr("command.describe.presets", ctx.config.presets.size());
-
         }
         if (key.equals("user_functions")) {
             return tr("command.describe.functions", ctx.functions.size());
-
         }
         return tr("command.describe.unknown", key);
     }
@@ -780,18 +821,23 @@ public final class Commands {
         List<String> warnings = new ArrayList<String>();
         ctx.warnConflicts(warnings::add);
         ctx.functions.clear();
-        Config loaded = Config.load(ctx.configFile, ctx.functions, new Consumer<String>() {
-            @Override
-            public void accept(String line) {
-                warnings.add("§7" + line);
-            }
-        });
+        Config loaded =
+                Config.load(
+                        ctx.configFile,
+                        ctx.functions,
+                        new Consumer<String>() {
+                            @Override
+                            public void accept(String line) {
+                                warnings.add("§7" + line);
+                            }
+                        });
         ctx.config = loaded;
         List<String> lines = new ArrayList<String>();
         lines.add(tr("command.reload.success", ctx.functions.size()));
-        int shown = Math.min(10,warnings.size());
-        lines.addAll(warnings.subList(0,shown));
-        if (shown < warnings.size()) lines.add(tr("command.reload.more", (warnings.size()-shown)));
+        int shown = Math.min(10, warnings.size());
+        lines.addAll(warnings.subList(0, shown));
+        if (shown < warnings.size())
+            lines.add(tr("command.reload.more", (warnings.size() - shown)));
         return Reply.of(lines);
     }
 
@@ -802,19 +848,20 @@ public final class Commands {
         String head = firstWord(body);
         if (!functions.has(head) && !Builtins.isFunction(head)) return body;
         String rest = body.substring(head.length()).trim();
-        if (rest.isEmpty()) return functions.isZeroArg(head) ? body : head+"()";
-        if (rest.startsWith("(") || (functions.isZeroArg(head) &&
-                "+-*/%^!".indexOf(rest.charAt(0)) >= 0)) return body;
+        if (rest.isEmpty()) return functions.isZeroArg(head) ? body : head + "()";
+        if (rest.startsWith("(")
+                || (functions.isZeroArg(head) && "+-*/%^!".indexOf(rest.charAt(0)) >= 0))
+            return body;
         // Shorthand calls keep whitespace as an argument separator outside parentheses.
         StringBuilder expr = new StringBuilder(head).append('(');
         int depth = 0;
-        for (int i=0; i<rest.length(); i++) {
+        for (int i = 0; i < rest.length(); i++) {
             char c = rest.charAt(i);
             if (c == '(' || c == '[') depth++;
             if (c == ')' || c == ']') depth--;
             if (depth == 0 && Character.isWhitespace(c)) {
                 expr.append(',');
-                while (i+1 < rest.length() && Character.isWhitespace(rest.charAt(i+1))) i++;
+                while (i + 1 < rest.length() && Character.isWhitespace(rest.charAt(i + 1))) i++;
             } else expr.append(c);
         }
         return expr.append(')').toString();
@@ -836,7 +883,7 @@ public final class Commands {
         }
     }
 
-    /** 先回显原式，再给 {@code = 结果}（方案 §6 的"算式可见"要求）。 */
+    /** 先回显原式，再给 {@code = 结果}。 */
     private static Reply calcReply(String shown, Engine.Result result, Context ctx) {
         List<String> lines = new ArrayList<String>();
         lines.add("§f" + shown);
@@ -851,10 +898,12 @@ public final class Commands {
 
     // ------------------------------------------------------------ help
 
-    public static int helpPageCount() { return HelpBook.count(); }
+    public static int helpPageCount() {
+        return HelpBook.count();
+    }
 
     private static Reply help(String query, Context ctx) {
-        return HelpBook.open(query,ctx);
+        return HelpBook.open(query, ctx);
     }
 
     // ------------------------------------------------------------ 小工具

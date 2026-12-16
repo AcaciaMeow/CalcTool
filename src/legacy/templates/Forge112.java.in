@@ -9,24 +9,47 @@ import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import org.lwjgl.input.Keyboard;
 
-@Mod(modid="calctool",name="Calc Tool",version="@VERSION@",clientSideOnly=true,acceptableRemoteVersions="*",acceptedMinecraftVersions="[1.12.2]")
+@Mod(
+        modid = "calctool",
+        name = "Calc Tool",
+        version = "@VERSION@",
+        clientSideOnly = true,
+        acceptableRemoteVersions = "*",
+        acceptedMinecraftVersions = "[1.12.2]")
 public final class Forge112 {
-    @Mod.EventHandler public void init(FMLInitializationEvent e){MinecraftForge.EVENT_BUS.register(this);}
-    private GuiChat current(){
-        Object screen=Minecraft.func_71410_x().field_71462_r;
-        return screen instanceof GuiChat?(GuiChat)screen:null;
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent e) {
+        MinecraftForge.EVENT_BUS.register(this);
     }
-    @SubscribeEvent public void input(GuiScreenEvent.KeyboardInputEvent.Pre e){
-        GuiChat screen=current();
-        if(screen!=null && Keyboard.getEventKeyState() && Legacy.key(screen,Keyboard.getEventKey()))e.setCanceled(true);
+
+    private GuiChat current() {
+        Object screen = Minecraft.func_71410_x().field_71462_r;
+        return screen instanceof GuiChat ? (GuiChat) screen : null;
     }
-    @SubscribeEvent public void render(GuiScreenEvent.DrawScreenEvent.Post e){
-        GuiChat screen=current();
-        if(screen!=null)Legacy.paint(screen);
+
+    @SubscribeEvent
+    public void input(GuiScreenEvent.KeyboardInputEvent.Pre e) {
+        GuiChat screen = current();
+        if (screen != null
+                && Keyboard.getEventKeyState()
+                && Legacy.key(screen, Keyboard.getEventKey())) e.setCanceled(true);
     }
-    @SubscribeEvent public void mouse(GuiScreenEvent.MouseInputEvent.Pre e){
-        if(current()!=null && org.lwjgl.input.Mouse.getEventButtonState() && Legacy.click(org.lwjgl.input.Mouse.getEventButton()))
-            e.setCanceled(true);
+
+    @SubscribeEvent
+    public void render(GuiScreenEvent.DrawScreenEvent.Post e) {
+        GuiChat screen = current();
+        if (screen != null) Legacy.paint(screen);
     }
-    @SubscribeEvent public void change(GuiOpenEvent e){if(current()!=null)Legacy.close();}
+
+    @SubscribeEvent
+    public void mouse(GuiScreenEvent.MouseInputEvent.Pre e) {
+        if (current() != null
+                && org.lwjgl.input.Mouse.getEventButtonState()
+                && Legacy.click(org.lwjgl.input.Mouse.getEventButton())) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public void change(GuiOpenEvent e) {
+        if (current() != null) Legacy.close();
+    }
 }

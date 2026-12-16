@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 递归下降解析器（方案 §2.2 / §2.3）。
+ * 递归下降解析器。
  *
  * <pre>
  * expression    → additive
@@ -40,7 +40,7 @@ public final class Parser {
     public static Nodes.Node parse(String text, Symbols symbols) {
         List<Token> tokens = Lexer.tokenize(text, symbols);
         for (int i = 1; i < tokens.size(); i++) {
-            if (tokens.get(i-1).is(Token.Kind.NUMBER) && tokens.get(i).is(Token.Kind.NUMBER))
+            if (tokens.get(i - 1).is(Token.Kind.NUMBER) && tokens.get(i).is(Token.Kind.NUMBER))
                 throw CalcException.syntax(tr("syntax.adjacent"));
         }
         Parser p = new Parser(tokens, symbols);
@@ -98,7 +98,7 @@ public final class Parser {
     }
 
     /**
-     * 隐式乘法层：并列的乘方单元（方案 §2.2）。
+     * 隐式乘法层：并列的乘方单元。
      *
      * <p>优先级高于 {@code * / \ %}、低于 {@code ^}：{@code 1/2pi} 是 {@code 1/(2π)}，
      * {@code 2pi^2} 是 {@code 2π²}。
@@ -115,8 +115,10 @@ public final class Parser {
             }
             // 函数名的隐式实参是一个隐式乘积，但下一个因子是函数名时到此为止：
             // sin2pi=sin(2π)、sin30cos60=sin30·cos60、2sin30cos60=2·sin30·cos60
-            if (inCallArgs && t.is(Token.Kind.IDENT)
-                    && symbols.isFunction(t.text) && !isAngleSuffix(t.text)) {
+            if (inCallArgs
+                    && t.is(Token.Kind.IDENT)
+                    && symbols.isFunction(t.text)
+                    && !isAngleSuffix(t.text)) {
                 return left;
             }
             Nodes.Node right = unary();
@@ -172,11 +174,12 @@ public final class Parser {
         switch (t.kind) {
             case NUMBER:
                 return new Nodes.Num(Value.of(t.number));
-            case LPAREN: {
-                Nodes.Node inner = expression();
-                expect(Token.Kind.RPAREN, "syntax.close");
-                return inner;
-            }
+            case LPAREN:
+                {
+                    Nodes.Node inner = expression();
+                    expect(Token.Kind.RPAREN, "syntax.close");
+                    return inner;
+                }
             case IDENT:
                 return ident(t);
             case LBRACKET:
@@ -324,7 +327,7 @@ public final class Parser {
      * {@code %} 后面跟什么才算取余。
      *
      * <p>注意 {@code +} 不在其中：{@code 15%+1} 按"15% 加 1"解释（1.15），而
-     * {@code 5%-3} 按"5 mod -3"解释（2）。这个不对称是方案 §10.2 的用例定死的。
+     * {@code 5%-3} 按"5 mod -3"解释（2）。这样既支持百分比加法，也允许除数为负数。
      */
     private static boolean startsOperand(Token t) {
         return startsPrimary(t) || t.is(Token.Kind.MINUS);

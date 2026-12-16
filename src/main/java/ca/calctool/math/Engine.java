@@ -3,9 +3,9 @@ package ca.calctool.math;
 import static ca.calctool.Lang.tr;
 
 /**
- * 对外入口（方案 §9.3 的 {@code CalcToolMath.evaluate()}）。
+ * 表达式求值入口。
  *
- * <p>UI 层只跟这个类打交道：给一段文本，拿回"原式 + 三种显示形态"；
+ * <p>调用方传入表达式，得到包含原式、数值和显示文本的 {@link Result}。
  * 解析或求值失败抛 {@link CalcException}，由 UI 决定静默还是提示。
  */
 public final class Engine {
@@ -46,7 +46,7 @@ public final class Engine {
         }
 
         public boolean hasFraction() {
-            // 整数（或恰好奇偶相同）时分数形态与小数形态一致，没有单独的一态
+            // 分数与小数文本相同时，Tab 只展示一次。
             return fraction != null && !fraction.equals(decimal);
         }
 
@@ -121,7 +121,7 @@ public final class Engine {
         return r;
     }
 
-    /** 把一次已算出的结果写进 {@code ans}（Tab 循环停在小数/分数时用，方案 §1.2）。 */
+    /** 把一次已算出的结果写进 {@code ans}（Tab 循环停在小数或分数时使用）。 */
     public void remember(Value value) {
         env.setAns(value);
     }
@@ -133,8 +133,8 @@ public final class Engine {
      */
     public Result evaluateUserFunction(UserFunctions.Function f, java.util.List<Value> args) {
         if (args.size() != f.params.length) {
-            throw CalcException.badArgs(tr("error.function_args", f.name, f.params.length, args.size()));
-
+            throw CalcException.badArgs(
+                    tr("error.function_args", f.name, f.params.length, args.size()));
         }
         java.util.Map<String, Value> locals = new java.util.LinkedHashMap<String, Value>();
         for (int i = 0; i < f.params.length; i++) {

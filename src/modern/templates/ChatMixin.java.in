@@ -14,12 +14,12 @@ public abstract class ChatMixin {
     @SUGGEST_FIELD@
     @LEGACY_FORMAT@
 
-    @Inject(method="insertText",at=@At("HEAD"),cancellable=true)
-    private void calctool$navigate(String text,boolean replace,CallbackInfo ci){
-        if(replace && Game.bridge().navigate(text)) ci.cancel();
+    @Inject(method = "insertText", at = @At("HEAD"), cancellable = true)
+    private void calctool$navigate(String text, boolean replace, CallbackInfo ci) {
+        if (replace && Game.bridge().navigate(text)) ci.cancel();
     }
 
-    @Inject(method="keyPressed",at=@At("HEAD"),cancellable=true)
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void calctool$key(@KEY_ARGS@, CallbackInfoReturnable<Boolean> cir) {
         boolean tab = @TAB@;
         if (!tab && !(@CONFIRM@)) return;
@@ -29,7 +29,7 @@ public abstract class ChatMixin {
             if (bridge.submit(text)) {
                 Game.history(text);
                 input.setValue("");
-                ((ChatScreen)(Object)this).onClose();
+                ((ChatScreen) (Object) this).onClose();
                 cir.setReturnValue(true);
             }
             return;
@@ -48,12 +48,12 @@ public abstract class ChatMixin {
         }
     }
 
-    @Inject(method="@RENDER@",at=@At("TAIL"))
-    private void calctool$render(@RENDER_ARGS@CallbackInfo ci) {
-        Game.paint(input, ((ChatScreen)(Object)this).width @PASS@, @BUSY@);
+    @Inject(method = "@RENDER@", at = @At("TAIL"))
+    private void calctool$render(@RENDER_ARGS@ CallbackInfo ci) {
+        Game.paint(input, ((ChatScreen) (Object) this).width @PASS@, @BUSY@);
     }
 
-    @Inject(method="removed",at=@At("HEAD"))
+    @Inject(method = "removed", at = @At("HEAD"))
     private void calctool$removed(CallbackInfo ci) {
         Game.bridge().close();
     }

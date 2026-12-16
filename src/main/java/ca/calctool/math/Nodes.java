@@ -1,17 +1,15 @@
 package ca.calctool.math;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * AST 节点。
  *
- * <p>{@link Node#hasPi()} 用于角度判定：三角函数实参子树里出现 π 就按弧度算（方案 §4.3）。
+ * <p>{@link Node#hasPi()} 用于角度判定：三角函数实参子树里出现 π 就按弧度算。
  */
 public abstract class Nodes {
 
-    private Nodes() {
-    }
+    private Nodes() {}
 
     public abstract static class Node {
         public abstract boolean hasPi();

@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 在 AST 上求值（方案 §3.1）。
+ * 在 AST 上求值。
  *
  * <p>同时充当解析器的符号表：解析阶段只判断"这个名字是不是函数/值"，
  * 具体值到求值阶段才取。
@@ -18,8 +18,10 @@ public final class Evaluator implements Parser.Symbols {
     private final Env env;
     private final Engine.AngleMode mode;
     private final UserFunctions functions;
+
     /** 自定义函数的参数绑定；顶层求值为 null。 */
     private final Map<String, Value> locals;
+
     private int depth;
 
     public Evaluator(Env env, Engine.AngleMode mode) {
@@ -152,8 +154,12 @@ public final class Evaluator implements Parser.Symbols {
             }
             UserFunctions.Function f = functions.get(c.name, c.args.size());
             if (f == null) {
-                throw CalcException.badArgs(tr("error.argument_count", c.name, functions.arityText(c.name), c.args.size()));
-
+                throw CalcException.badArgs(
+                        tr(
+                                "error.argument_count",
+                                c.name,
+                                functions.arityText(c.name),
+                                c.args.size()));
             }
             List<Value> args = new ArrayList<Value>(c.args.size());
             for (int i = 0; i < c.args.size(); i++) {
@@ -182,13 +188,17 @@ public final class Evaluator implements Parser.Symbols {
     }
 
     /**
-     * 三角函数的角度单位判定（方案 §4.3）：
+     * 三角函数的角度单位判定：
      * 实参带 {@code deg}/{@code rad} 后缀 → 用它；否则 angle_mode；{@code AUTO} → 看实参子树里有没有 π。
      */
     private boolean radiansFor(Nodes.Call c) {
         String name = c.name;
         boolean trig = name.equals("sin") || name.equals("cos") || name.equals("tan");
-        boolean arc = name.equals("asin") || name.equals("acos") || name.equals("atan") || name.equals("atan2");
+        boolean arc =
+                name.equals("asin")
+                        || name.equals("acos")
+                        || name.equals("atan")
+                        || name.equals("atan2");
         if (!trig && !arc) {
             return false;
         }

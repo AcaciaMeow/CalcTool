@@ -36,7 +36,9 @@ public final class TextTests {
         check("section parens keep spaces", "(1 +  2)", ChatHelper.getSection("(1 +  2)", 6));
         check("section empty", "", ChatHelper.getSection("", 0));
         check("replace ok", "1+5", ChatHelper.replaceRange("1+2", 2, 3, "5"));
-        check("replace too long", null,
+        check(
+                "replace too long",
+                null,
                 ChatHelper.replaceRange(repeat('a', 250), 0, 5, repeat('b', 20)));
     }
 
@@ -155,10 +157,12 @@ public final class TextTests {
             java.nio.file.Path cfg = dir.resolve(Config.BASE_FILE);
             Env env = new Env();
             UserFunctions functions = new UserFunctions();
-            Config config = Config.load(cfg, functions, ignored -> { });
-            Commands.Context context = new Commands.Context(env, config, functions, cfg, ignored -> { });
+            Config config = Config.load(cfg, functions, ignored -> {});
+            Commands.Context context =
+                    new Commands.Context(env, config, functions, cfg, ignored -> {});
             java.util.List<String> sent = new java.util.ArrayList<String>();
-            ChatSession chat = new ChatSession(new Engine(env, Engine.AngleMode.DEG), context, sent::add);
+            ChatSession chat =
+                    new ChatSession(new Engine(env, Engine.AngleMode.DEG), context, sent::add);
 
             check("chat passthrough", "null", String.valueOf(chat.send("hello")));
             check("chat /c2 passthrough", "null", String.valueOf(chat.send("/c2")));
@@ -176,16 +180,22 @@ public final class TextTests {
 
             Commands.Reply broadcast = chat.send("/c 1+2 @a");
             check("broadcast sent", "1+2 = 3", sent.isEmpty() ? "" : sent.get(0));
-            check("broadcast no notice", "false", String.valueOf(broadcast != null
-                    && String.join("", broadcast.lines).contains("已发到聊天")));
+            check(
+                    "broadcast no notice",
+                    "false",
+                    String.valueOf(
+                            broadcast != null
+                                    && String.join("", broadcast.lines).contains("已发到聊天")));
             chat.send("/c def noa(x) x @a");
             check("broadcast reject", "1", String.valueOf(sent.size()));
 
             sent.clear();
             chat.send("/c signal 10 27 @a");
             check("broadcast multiline", "2", String.valueOf(sent.size()));
-            check("broadcast multiline last", "true", String.valueOf(!sent.isEmpty()
-                    && sent.get(sent.size() - 1).contains("~")));
+            check(
+                    "broadcast multiline last",
+                    "true",
+                    String.valueOf(!sent.isEmpty() && sent.get(sent.size() - 1).contains("~")));
 
             FakeWorld world = new FakeWorld(0, 0, 0, 0, 0, null);
             TabController.Outcome tabbed = chat.tab("1+2", 3, world);
@@ -199,16 +209,22 @@ public final class TextTests {
 
             chat.edited();
             List<String> preview = chat.preview("1+2", 3, world);
-            check("session preview", "true",
-                    String.valueOf(preview.size() == 3 && preview.get(0).contains("3")
-                            && preview.get(1).contains("—") && preview.get(2).contains("▶ 原式")));
+            check(
+                    "session preview",
+                    "true",
+                    String.valueOf(
+                            preview.size() == 3
+                                    && preview.get(0).contains("3")
+                                    && preview.get(1).contains("—")
+                                    && preview.get(2).contains("▶ 原式")));
         } catch (java.io.IOException error) {
             fail("session: " + error);
         } finally {
             if (dir != null) {
                 try {
                     java.nio.file.Files.deleteIfExists(dir.resolve(Config.BASE_FILE));
-        java.nio.file.Files.deleteIfExists(Config.functionsPath(dir.resolve(Config.BASE_FILE)));
+                    java.nio.file.Files.deleteIfExists(
+                            Config.functionsPath(dir.resolve(Config.BASE_FILE)));
                     java.nio.file.Files.deleteIfExists(dir);
                 } catch (java.io.IOException ignored) {
                     // 临时目录删不掉不影响结果
@@ -282,7 +298,10 @@ public final class TextTests {
         check("sin usage", "sin(x)：正弦（角度模式见 angle_mode，实参含 π 时自动按弧度）", f.tab.lastMessage());
 
         f.tab.press("sin(1,2)", 8, f.world);
-        check("sin bad arity", "sin(x)：正弦（角度模式见 angle_mode，实参含 π 时自动按弧度）；实际给了 2 个", f.tab.lastMessage());
+        check(
+                "sin bad arity",
+                "sin(x)：正弦（角度模式见 angle_mode，实参含 π 时自动按弧度）；实际给了 2 个",
+                f.tab.lastMessage());
 
         f.tab.press("~~+1", 4, f.world);
         String misuse = f.tab.lastMessage();
@@ -295,7 +314,8 @@ public final class TextTests {
         check("ok no message", null, f.tab.lastMessage());
     }
 
-    private static void expectTab(Fixture f, String text, int cursor, String expected, String state) {
+    private static void expectTab(
+            Fixture f, String text, int cursor, String expected, String state) {
         TabController.Outcome out = f.tab.press(text, cursor, f.world);
         if (out == null) {
             fail("tab " + text + " → null, expected " + expected);

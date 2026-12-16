@@ -22,23 +22,29 @@ import java.util.List;
 public final class ChatSession {
 
     private static final List<String> NO_LINES = java.util.Collections.emptyList();
+
     /** 一条聊天消息的上限（原版 256）。 */
     private static final int MAX_CHAT_LENGTH = 256;
+
     /** {@code @a} 最多发这么多行，防止一屏几十行刷屏。 */
     private static final int MAX_BROADCAST_LINES = 20;
 
     private final TabController tabs;
     private final Commands.Context context;
+
     /** 把文本当普通聊天发出去；{@code null} = 没有连接（单测）。 */
     private final java.util.function.Consumer<String> chatSender, commandSender;
 
     /** 预览在后台线程算，避免 1 秒级的重算式卡住渲染。 */
     private final java.util.concurrent.ScheduledThreadPoolExecutor previewPool =
-            new java.util.concurrent.ScheduledThreadPoolExecutor(1, runnable -> {
-                Thread thread = new Thread(runnable, "calctool-preview");
-                thread.setDaemon(true);
-                return thread;
-            });
+            new java.util.concurrent.ScheduledThreadPoolExecutor(
+                    1,
+                    runnable -> {
+                        Thread thread = new Thread(runnable, "calctool-preview");
+                        thread.setDaemon(true);
+                        return thread;
+                    });
+
     private java.util.concurrent.Future<?> pending;
     private final Object previewLock = new Object();
     private String previewText;
@@ -50,14 +56,19 @@ public final class ChatSession {
         this(engine, context, null);
     }
 
-    public ChatSession(Engine engine, Commands.Context context,
+    public ChatSession(
+            Engine engine,
+            Commands.Context context,
             java.util.function.Consumer<String> chatSender) {
-        this(engine,context,chatSender,null);
+        this(engine, context, chatSender, null);
     }
 
-    public ChatSession(Engine engine,Commands.Context context,java.util.function.Consumer<String> chatSender,
-                       java.util.function.Consumer<String> commandSender) {
-        this.commandSender=commandSender;
+    public ChatSession(
+            Engine engine,
+            Commands.Context context,
+            java.util.function.Consumer<String> chatSender,
+            java.util.function.Consumer<String> commandSender) {
+        this.commandSender = commandSender;
         previewPool.setRemoveOnCancelPolicy(true);
         this.tabs = new TabController(engine);
         this.context = context;
@@ -69,7 +80,8 @@ public final class ChatSession {
         return tab(text, cursor, world, false);
     }
 
-    public TabController.Outcome tab(String text, int cursor, Shortcuts.World world, boolean reverse) {
+    public TabController.Outcome tab(
+            String text, int cursor, Shortcuts.World world, boolean reverse) {
         return tabs.press(text, cursor, world, reverse, context.config.shortCommand);
     }
 
@@ -90,7 +102,7 @@ public final class ChatSession {
     }
 
     public boolean local(String text) {
-        return ExpressionSpan.local(text,context.config.shortCommand);
+        return ExpressionSpan.local(text, context.config.shortCommand);
     }
 
     public Commands.Reply send(String message) {
@@ -107,9 +119,9 @@ public final class ChatSession {
         ca.calctool.math.Limits.setExactDigits(context.config.exactDigits);
         tabs.refresh(context.engine());
         if (reply.whispers != null) {
-            if(commandSender==null)reply.lines.add(tr("chat.disconnected"));
-            else if(reply.whispers.stream().anyMatch(cmd -> cmd.length()+1>MAX_CHAT_LENGTH))
-                reply.lines.add(tr("chat.length",MAX_CHAT_LENGTH));
+            if (commandSender == null) reply.lines.add(tr("chat.disconnected"));
+            else if (reply.whispers.stream().anyMatch(cmd -> cmd.length() + 1 > MAX_CHAT_LENGTH))
+                reply.lines.add(tr("chat.length", MAX_CHAT_LENGTH));
             else reply.whispers.forEach(commandSender);
         } else if (reply.broadcast != null && !reply.broadcast.isEmpty()) {
             if (chatSender == null) {
@@ -144,12 +156,13 @@ public final class ChatSession {
         if (tabs.isCycleActive()) {
             return cycleLines();
         }
-        ExpressionSpan span = ExpressionSpan.find(text, cursor, context.config.shortCommand, context.functions);
+        ExpressionSpan span =
+                ExpressionSpan.find(text, cursor, context.config.shortCommand, context.functions);
         String section = sectionAt(text, span);
         if (section == null) {
             return NO_LINES;
         }
-        return evaluateLines(section,snapshot(),span.local);
+        return evaluateLines(section, snapshot(), span.local);
     }
 
     /**
@@ -163,7 +176,8 @@ public final class ChatSession {
         if (tabs.isCycleActive()) {
             return cycleLines();
         }
-        ExpressionSpan span = ExpressionSpan.find(text, cursor, context.config.shortCommand, context.functions);
+        ExpressionSpan span =
+                ExpressionSpan.find(text, cursor, context.config.shortCommand, context.functions);
         String section = sectionAt(text, span);
         if (section == null) {
             return NO_LINES;
@@ -179,14 +193,18 @@ public final class ChatSession {
             final String body = section;
             final Engine engine = snapshot();
             if (pending != null) pending.cancel(true);
-            pending = previewPool.schedule(() -> {
-                List<String> lines = evaluateLines(body,engine,span.local);
-                synchronized (previewLock) {
-                    if (generation == previewGeneration) {
-                        previewLines = lines;
-                    }
-                }
-            }, 50, java.util.concurrent.TimeUnit.MILLISECONDS);
+            pending =
+                    previewPool.schedule(
+                            () -> {
+                                List<String> lines = evaluateLines(body, engine, span.local);
+                                synchronized (previewLock) {
+                                    if (generation == previewGeneration) {
+                                        previewLines = lines;
+                                    }
+                                }
+                            },
+                            50,
+                            java.util.concurrent.TimeUnit.MILLISECONDS);
             return NO_LINES;
         }
     }
@@ -194,7 +212,8 @@ public final class ChatSession {
     /** Keep the same anchor when Tab inserts an ellipsis or appends after '='. */
     public int previewStart(String text, int cursor) {
         if (tabs.matches(text, cursor)) return tabs.cycleStart();
-        ExpressionSpan span = ExpressionSpan.find(text, cursor, context.config.shortCommand, context.functions);
+        ExpressionSpan span =
+                ExpressionSpan.find(text, cursor, context.config.shortCommand, context.functions);
         return span == null ? cursor : span.start;
     }
 
@@ -210,7 +229,11 @@ public final class ChatSession {
     private Engine snapshot() {
         ca.calctool.math.Env env = new ca.calctool.math.Env();
         if (context.env.hasAns()) env.setAns(context.env.ans());
-        return new Engine(env, context.config.mode(), context.config.decimalDigits, context.functions.snapshot());
+        return new Engine(
+                env,
+                context.config.mode(),
+                context.config.decimalDigits,
+                context.functions.snapshot());
     }
 
     private List<String> evaluateLines(String section, Engine engine, boolean local) {
@@ -221,7 +244,15 @@ public final class ChatSession {
             return lines;
         }
         try {
-            Engine.Result result = ca.calctool.math.Limits.timed(100, () -> engine.evaluate(local ? Commands.expression(section,engine.functions()) : section));
+            Engine.Result result =
+                    ca.calctool.math.Limits.timed(
+                            100,
+                            () ->
+                                    engine.evaluate(
+                                            local
+                                                    ? Commands.expression(
+                                                            section, engine.functions())
+                                                    : section));
             return resultLines(result, section, "source");
         } catch (RuntimeException halfTyped) {
             // 半截表达式很正常，预览静默

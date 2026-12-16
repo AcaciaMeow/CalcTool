@@ -11,91 +11,164 @@ import net.minecraft.core.BlockPos;
 import java.util.List;
 
 public final class Game implements ChatBridge.Client {
-    static { ca.calctool.Lang.bind((key, args) -> net.minecraft.client.resources.language.I18n.get(key, args)); }
+    static {
+        ca.calctool.Lang.bind(
+                (key, args) -> net.minecraft.client.resources.language.I18n.get(key, args));
+    }
+
     private static final ChatBridge INSTANCE = new ChatBridge(new Game(), @CONFIG@);
-    public static ChatBridge bridge() { return INSTANCE; }
-    public interface Pending { boolean calctool$busy(); }
+
+    public static ChatBridge bridge() {
+        return INSTANCE;
+    }
+
+    public interface Pending {
+        boolean calctool$busy();
+    }
+
     public static boolean busy(java.util.concurrent.CompletableFuture<?> future) {
         if (future == null) return false;
         if (!future.isDone() || future.isCompletedExceptionally()) return true;
         Object value = future.getNow(null);
-        return value instanceof com.mojang.brigadier.suggestion.Suggestions &&
-            !((com.mojang.brigadier.suggestion.Suggestions)value).isEmpty();
+        return value instanceof com.mojang.brigadier.suggestion.Suggestions
+                && !((com.mojang.brigadier.suggestion.Suggestions) value).isEmpty();
     }
-    static Minecraft mc(){ return Minecraft.getInstance(); }
-    public static void history(String s){ mc().gui@HUD@.getChat().addRecentChat(s); }
-    public void send(String s){ if(mc().player!=null) mc().player.@SEND@(s); }
-    public void sendCommand(String command){
-        if(mc().player!=null && mc().getConnection()!=null) @SEND_COMMAND@;
+
+    static Minecraft mc() {
+        return Minecraft.getInstance();
     }
-    public java.util.Collection<String> playerNames(){
-        if(mc()==null || mc().getConnection()==null)return java.util.Collections.emptyList();
+
+    public static void history(String s) {
+        mc().gui@HUD@.getChat().addRecentChat(s);
+    }
+
+    public void send(String s) {
+        if (mc().player != null) mc().player.@SEND@(s);
+    }
+
+    public void sendCommand(String command) {
+        if (mc().player != null && mc().getConnection() != null) @SEND_COMMAND@;
+    }
+
+    public java.util.Collection<String> playerNames() {
+        if (mc() == null || mc().getConnection() == null) return java.util.Collections.emptyList();
         return mc().getConnection().getSuggestionsProvider().@ONLINE_PLAYERS@();
     }
-    public boolean legacyEndScale(){return @LEGACY_END@;}
-    public void hint(String s){ if(mc().player!=null) mc().player.@HINT@; }
-    public Object sessionIdentity(){return mc().getConnection();}
-    public String dimensionId(){
-        if(mc().level==null)return null;
-        Object id=@DIMENSION@;
-        return id==null?null:id.toString();
+
+    public boolean legacyEndScale() {
+        return @LEGACY_END@;
     }
-    public int textWidth(String plain){ return mc().font.width(plain); }
-    public int chatWidth(){
-        return (int)(@CHAT_WIDTH@/Math.max(0.01,@CHAT_SCALE@));
+
+    public void hint(String s) {
+        if (mc().player != null) mc().player.@HINT@;
     }
-    public void helpLine(String text,List<ca.calctool.command.HelpBook.Part> parts){
+
+    public Object sessionIdentity() {
+        return mc().getConnection();
+    }
+
+    public String dimensionId() {
+        if (mc().level == null) return null;
+        Object id = @DIMENSION@;
+        return id == null ? null : id.toString();
+    }
+
+    public int textWidth(String plain) {
+        return mc().font.width(plain);
+    }
+
+    public int chatWidth() {
+        return (int) (@CHAT_WIDTH@ / Math.max(0.01, @CHAT_SCALE@));
+    }
+
+    public void helpLine(String text, List<ca.calctool.command.HelpBook.Part> parts) {
         @COMPONENT@ message = @LITERAL@("");
-        for(ca.calctool.command.HelpBook.Part part:parts) {
+        for (ca.calctool.command.HelpBook.Part part : parts) {
             @COMPONENT@ link = @LITERAL@(part.text);
-            if(part.copy!=null){
-                String copy=part.copy;
+            if (part.copy != null) {
+                String copy = part.copy;
                 @CLICK@
-            } else if(part.suggestion!=null){ @HELP_LINK@ }
+            } else if (part.suggestion != null) {
+                @HELP_LINK@
+            }
             message.append(link);
         }
         mc().gui@HUD@.getChat().@ADD@(message);
     }
-    public void line(String s, List<String> copies){
+
+    public void line(String s, List<String> copies) {
         @COMPONENT@ message = @LITERAL@("");
         int offset = 0;
-        if (copies != null) for (String copy:copies) {
-            int index = s.indexOf(copy,offset);
-            if(index < 0) continue;
-            message.append(@LITERAL@(s.substring(offset,index)));
-            @COMPONENT@ link = @LITERAL@(copy);
-            @CLICK@
-            message.append(link);
-            offset = index + copy.length();
-        }
+        if (copies != null)
+            for (String copy : copies) {
+                int index = s.indexOf(copy, offset);
+                if (index < 0) continue;
+                message.append(@LITERAL@(s.substring(offset, index)));
+                @COMPONENT@ link = @LITERAL@(copy);
+                @CLICK@
+                message.append(link);
+                offset = index + copy.length();
+            }
         message.append(@LITERAL@(s.substring(offset)));
         mc().gui@HUD@.getChat().@ADD@(message);
     }
-    public double x(){return mc().player.@X@;}
-    public double y(){return mc().player.@Y@;}
-    public double z(){return mc().player.@Z@;}
-    public double yaw(){return mc().player.@YAW@;}
-    public double pitch(){return mc().player.@PITCH@;}
-    public Shortcuts.Hit raycast(){
-        HitResult hit=mc().hitResult;
-        if(hit==null) return null;
-        if(hit.getType()==HitResult.Type.BLOCK){
-            BlockPos p=((BlockHitResult)hit).getBlockPos();
-            return new Shortcuts.Hit(false,p.getX(),p.getY(),p.getZ());
+
+    public double x() {
+        return mc().player.@X@;
+    }
+
+    public double y() {
+        return mc().player.@Y@;
+    }
+
+    public double z() {
+        return mc().player.@Z@;
+    }
+
+    public double yaw() {
+        return mc().player.@YAW@;
+    }
+
+    public double pitch() {
+        return mc().player.@PITCH@;
+    }
+
+    public Shortcuts.Hit raycast() {
+        HitResult hit = mc().hitResult;
+        if (hit == null) return null;
+        if (hit.getType() == HitResult.Type.BLOCK) {
+            BlockPos p = ((BlockHitResult) hit).getBlockPos();
+            return new Shortcuts.Hit(false, p.getX(), p.getY(), p.getZ());
         }
-        if(hit.getType()==HitResult.Type.ENTITY){
-            Entity e=((EntityHitResult)hit).getEntity();
-            return new Shortcuts.Hit(true,e.@X@,e.@Y@,e.@Z@);
+        if (hit.getType() == HitResult.Type.ENTITY) {
+            Entity e = ((EntityHitResult) hit).getEntity();
+            return new Shortcuts.Hit(true, e.@X@, e.@Y@, e.@Z@);
         }
         return null;
     }
-    public static void paint(EditBox field,int width @GRAPHICS_ARG@, boolean busy){
-        String value=field.getValue();
-        int pos=field.getCursorPosition();
-        INSTANCE.paint(new ChatBridge.Canvas(){
-            public int width(String text){return mc().font.width(text);}
-            public void fill(int x,int y,int r,int b,int color){ @FILL@; }
-            public void draw(String text,int x,int y){ @DRAW@; }
-        },value,pos,field::getScreenX,field.@TOP@,width,busy);
+
+    public static void paint(EditBox field, int width @GRAPHICS_ARG@, boolean busy) {
+        String value = field.getValue();
+        int pos = field.getCursorPosition();
+        INSTANCE.paint(
+                new ChatBridge.Canvas() {
+                    public int width(String text) {
+                        return mc().font.width(text);
+                    }
+
+                    public void fill(int x, int y, int r, int b, int color) {
+                        @FILL@;
+                    }
+
+                    public void draw(String text, int x, int y) {
+                        @DRAW@;
+                    }
+                },
+                value,
+                pos,
+                field::getScreenX,
+                field.@TOP@,
+                width,
+                busy);
     }
 }

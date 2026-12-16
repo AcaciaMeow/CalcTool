@@ -20,11 +20,11 @@ public final class InventoryText {
 
     /** 常见堆叠 64。 */
     public static final int DEFAULT_STACK = 64;
+
     /** 原版 max_stack_size 的取值范围：大于 0、小于 100。 */
     public static final int MAX_STACK = 99;
 
-    private InventoryText() {
-    }
+    private InventoryText() {}
 
     /** {@code item(i,m)}：xx大箱盒xx盒xx组xx个。 */
     public static String item(BigInteger n, int m) {
@@ -38,12 +38,14 @@ public final class InventoryText {
 
     /** {@code signalchest(i,m)}：xx行xx组xx个（箱子布局）。 */
     public static String signalChest(BigInteger n, int m) {
-        return joinUnits(n, new long[] {9L * m, m, 1L}, new String[] {"row", "stack", "item"}, "item");
+        return joinUnits(
+                n, new long[] {9L * m, m, 1L}, new String[] {"row", "stack", "item"}, "item");
     }
 
     /** {@code signaloverflow(i,m)}：xx叠xx组xx个（旧版本过量堆叠）。 */
     public static String signalOverflow(BigInteger n, int m) {
-        return joinUnits(n, new long[] {64L * m, m, 1L}, new String[] {"bundle", "stack", "item"}, "item");
+        return joinUnits(
+                n, new long[] {64L * m, m, 1L}, new String[] {"bundle", "stack", "item"}, "item");
     }
 
     // ------------------------------------------------------------ 内部
@@ -51,9 +53,10 @@ public final class InventoryText {
     private static String join(BigInteger n, int m, String[] units, String fallback) {
         long chestBox = 1458L * m;
         long box = 27L * m;
-        long[] sizes = units.length == 4
-                ? new long[] {chestBox, box, m, 1L}
-                : new long[] {chestBox, box, m};
+        long[] sizes =
+                units.length == 4
+                        ? new long[] {chestBox, box, m, 1L}
+                        : new long[] {chestBox, box, m};
         return joinUnits(n, sizes, units, fallback);
     }
 

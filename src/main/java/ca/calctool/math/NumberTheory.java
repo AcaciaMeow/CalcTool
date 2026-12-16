@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * {@code /c factor} 的整数内核（方案 §6.3）。
+ * {@code /c factor} 的整数内核。
  *
  * <p>与数值体系完全独立：输入是一个精确整数，不算 Tab、不进 {@code ans}、不参与预览。
  * 自己的时间预算是 1 秒，超过就报"算不动"。
@@ -26,8 +26,7 @@ public final class NumberTheory {
 
     private static final BigInteger TWO = BigInteger.valueOf(2);
 
-    private NumberTheory() {
-    }
+    private NumberTheory() {}
 
     public static long deadline() {
         return System.nanoTime() + BUDGET_NANOS;
@@ -41,14 +40,14 @@ public final class NumberTheory {
      */
     public static String[] factorLine(BigInteger n, long deadline) {
         if (n.compareTo(TWO) < 0) {
-            return new String[]{tr("factor.small", n), n.toString()};
+            return new String[] {tr("factor.small", n), n.toString()};
         }
         List<BigInteger> factors = factor(n, deadline);
         if (factors.size() == 1) {
-            return new String[]{tr("factor.prime", n), n.toString()};
+            return new String[] {tr("factor.prime", n), n.toString()};
         }
         String expr = join(factors);
-        return new String[]{"§e" + n + " = §f" + expr, expr};
+        return new String[] {"§e" + n + " = §f" + expr, expr};
     }
 
     // ------------------------------------------------------------ 分解

@@ -5,7 +5,7 @@ import java.math.RoundingMode;
 import java.util.Optional;
 
 /**
- * MC 快捷（方案 §5）：
+ * MC 快捷：
  *
  * <ul>
  *   <li>{@code ~~} 玩家 x/z，{@code ~~~} 玩家 x/y/z，{@code ~~~~~} 玩家 x/y/z + 水平角/俯仰角</li>
@@ -19,10 +19,21 @@ public final class Shortcuts {
 
     /** 快捷能拿到的世界数据。 */
     public interface World {
-        default Object sessionIdentity(){return this;}
-        default String dimensionId(){return null;}
-        default boolean legacyEndScale(){return false;}
-        default boolean crossDimensionTp(){return true;}
+        default Object sessionIdentity() {
+            return this;
+        }
+
+        default String dimensionId() {
+            return null;
+        }
+
+        default boolean legacyEndScale() {
+            return false;
+        }
+
+        default boolean crossDimensionTp() {
+            return true;
+        }
 
         double x();
 
@@ -44,8 +55,10 @@ public final class Shortcuts {
     public static final class Hit {
         /** true = 命中实体，false = 命中方块。 */
         public final boolean entity;
+
         /** 方块命中时是方块坐标；实体命中时是实体位置（最后统一 floor）。 */
         public final double x;
+
         public final double y;
         public final double z;
 
@@ -59,20 +72,25 @@ public final class Shortcuts {
 
     /** Apply the block-centre offset before converting dimensions. */
     public static BigDecimal[] position(Hit hit, int digits) {
-        BigDecimal offset=hit.entity || digits==0 ? BigDecimal.ZERO : BigDecimal.valueOf(0.5);
-        return new BigDecimal[]{BigDecimal.valueOf(hit.x).add(offset),BigDecimal.valueOf(hit.y),
-                BigDecimal.valueOf(hit.z).add(offset)};
+        BigDecimal offset = hit.entity || digits == 0 ? BigDecimal.ZERO : BigDecimal.valueOf(0.5);
+        return new BigDecimal[] {
+            BigDecimal.valueOf(hit.x).add(offset),
+            BigDecimal.valueOf(hit.y),
+            BigDecimal.valueOf(hit.z).add(offset)
+        };
     }
 
-    public static String coordinates(BigDecimal[] xyz,int digits,int power,boolean omitY,boolean fixed) {
-        StringBuilder text=new StringBuilder();
-        for(int i=0;i<3;i++){
-            if(omitY && i==1)continue;
-            BigDecimal n=xyz[i];
-            if(i!=1 && power!=0)n=power>0?n.multiply(BigDecimal.valueOf(8)):n.divide(BigDecimal.valueOf(8));
-            n=n.setScale(digits,RoundingMode.FLOOR);
-            if(text.length()>0)text.append(' ');
-            text.append((fixed?n:n.stripTrailingZeros()).toPlainString());
+    public static String coordinates(
+            BigDecimal[] xyz, int digits, int power, boolean omitY, boolean fixed) {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < 3; i++) {
+            if (omitY && i == 1) continue;
+            BigDecimal n = xyz[i];
+            if (i != 1 && power != 0)
+                n = power > 0 ? n.multiply(BigDecimal.valueOf(8)) : n.divide(BigDecimal.valueOf(8));
+            n = n.setScale(digits, RoundingMode.FLOOR);
+            if (text.length() > 0) text.append(' ');
+            text.append((fixed ? n : n.stripTrailingZeros()).toPlainString());
         }
         return text.toString();
     }
@@ -81,10 +99,13 @@ public final class Shortcuts {
     public static final class Token {
         /** '~' 或 '@'。 */
         public final char kind;
+
         /** 波浪线/at 个数。 */
         public final int bars;
+
         /** 小数位数，0–12。 */
         public final int digits;
+
         /** 末尾换算：{@code 0} 无、{@code '*'} ×8、{@code '/'} ÷8。 */
         public final char scale;
 
@@ -100,8 +121,7 @@ public final class Shortcuts {
         }
     }
 
-    private Shortcuts() {
-    }
+    private Shortcuts() {}
 
     /**
      * 片段是否是合法快捷。
@@ -171,19 +191,26 @@ public final class Shortcuts {
         if (hit == null) {
             return Optional.empty();
         }
-        if(!Double.isFinite(hit.x)||!Double.isFinite(hit.y)||!Double.isFinite(hit.z))return Optional.empty();
-        int power=token.scale=='*'?1:token.scale=='/'?-1:0;
-        return Optional.of(coordinates(position(hit,token.digits),token.digits,power,token.bars==2,!hit.entity));
+        if (!Double.isFinite(hit.x) || !Double.isFinite(hit.y) || !Double.isFinite(hit.z))
+            return Optional.empty();
+        int power = token.scale == '*' ? 1 : token.scale == '/' ? -1 : 0;
+        return Optional.of(
+                coordinates(
+                        position(hit, token.digits),
+                        token.digits,
+                        power,
+                        token.bars == 2,
+                        !hit.entity));
     }
 
     private static String renderPlayer(Token token, World world) {
         double[] values;
         if (token.bars == 2) {
-            values = new double[]{world.x(), world.z()};
+            values = new double[] {world.x(), world.z()};
         } else if (token.bars == 3) {
-            values = new double[]{world.x(), world.y(), world.z()};
+            values = new double[] {world.x(), world.y(), world.z()};
         } else {
-            values = new double[]{world.x(), world.y(), world.z(), world.yaw(), world.pitch()};
+            values = new double[] {world.x(), world.y(), world.z(), world.yaw(), world.pitch()};
         }
         return numbers(applyScale(token, values), token.digits);
     }
@@ -205,7 +232,7 @@ public final class Shortcuts {
         return copy;
     }
 
-    /** floor 到 {@code digits} 位小数后用空格连接（方案 §8.4）。 */
+    /** floor 到 {@code digits} 位小数后用空格连接。 */
     public static String numbers(double[] values, int digits) {
         StringBuilder sb = new StringBuilder(values.length * 8);
         for (int i = 0; i < values.length; i++) {
@@ -229,7 +256,7 @@ public final class Shortcuts {
         return v.stripTrailingZeros().toPlainString();
     }
 
-    /** 全角符号归一化（方案 §5.1 末尾）。 */
+    /** 全角符号归一化。 */
     public static String normalize(String s) {
         StringBuilder sb = new StringBuilder(s.length());
         for (int i = 0; i < s.length(); i++) {

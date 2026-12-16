@@ -9,7 +9,7 @@ import ca.calctool.math.Engine;
 import java.util.Optional;
 
 /**
- * Tab 三态状态机（方案 §1.1）。
+ * Tab 三态状态机。
  *
  * <p>一次 Tab 把光标所在片段替换成"小数"形态；再按 Tab 依次切到"分数"、"原式"。
  * 片段以 {@code =} 结尾时改为**追加**：表达式留着，结果接在 {@code =} 后面。
@@ -23,12 +23,16 @@ public final class TabController {
     public static final class Outcome {
         /** 替换后的完整文本。 */
         public final String text;
+
         /** 替换后的光标位置。 */
         public final int cursor;
+
         /** 这次插入了什么。 */
         public final String inserted;
+
         /** 当前态：{@code decimal} / {@code fraction} / {@code source}（追加模式下原式态是空串）。 */
         public final String state;
+
         /** 求值结果；快捷替换时为 {@code null}。 */
         public final Engine.Result value;
 
@@ -44,8 +48,15 @@ public final class TabController {
     private static final String[] NO_STATES = new String[0];
 
     private Engine engine;
-    void refresh(Engine next) { reset(); engine = next; }
-    boolean matches(String text, int cursor) { return active && text.equals(fullText) && cursor == cursorAfter; }
+
+    void refresh(Engine next) {
+        reset();
+        engine = next;
+    }
+
+    boolean matches(String text, int cursor) {
+        return active && text.equals(fullText) && cursor == cursorAfter;
+    }
 
     private boolean active;
     private String fullText;
@@ -59,14 +70,25 @@ public final class TabController {
     private String original;
     private int originalStart;
 
-    Engine.Result cycleResult() { return value; }
-    String cycleSource() { return original; }
-    int cycleStart() { return originalStart; }
-    String currentLabel() { return labels[index]; }
+    Engine.Result cycleResult() {
+        return value;
+    }
+
+    String cycleSource() {
+        return original;
+    }
+
+    int cycleStart() {
+        return originalStart;
+    }
+
+    String currentLabel() {
+        return labels[index];
+    }
 
     /**
      * 快捷替换后的完整文本。只要输入框还是这段文本，Tab 一律不拦截——
-     * 用户想对替换结果再做计算，得先动一下文本（方案 §5.2 补充）。
+     * 用户想对替换结果再做计算，得先动一下文本。
      */
     private String shortcutText;
 
@@ -133,7 +155,7 @@ public final class TabController {
     }
 
     public Outcome press(String text, int cursor, Shortcuts.World world, boolean reverse) {
-        return press(text,cursor,world,reverse,true);
+        return press(text, cursor, world, reverse, true);
     }
 
     Outcome press(String text, int cursor, Shortcuts.World world, boolean reverse, boolean alias) {
@@ -170,8 +192,12 @@ public final class TabController {
         }
         Engine.Result result;
         try {
-            result = engine.evaluate(span.local ?
-                    ca.calctool.command.Commands.expression(section, engine.functions()) : section);
+            result =
+                    engine.evaluate(
+                            span.local
+                                    ? ca.calctool.command.Commands.expression(
+                                            section, engine.functions())
+                                    : section);
         } catch (CalcException error) {
             lastMessage = explain(error, section);
             return null;
@@ -225,8 +251,8 @@ public final class TabController {
         return new Outcome(out, cursorAfter, inserted, state, value);
     }
 
-    private Outcome replaceShortcut(String text, int start, int end, Shortcuts.Token token,
-                                    Shortcuts.World world) {
+    private Outcome replaceShortcut(
+            String text, int start, int end, Shortcuts.Token token, Shortcuts.World world) {
         Optional<String> rendered = Shortcuts.render(token, world);
         if (!rendered.isPresent()) {
             lastMessage = tr("chat.target");
@@ -252,10 +278,13 @@ public final class TabController {
         if (kind == CalcException.Kind.HELP) {
             return message;
         }
-        if (kind == CalcException.Kind.NOT_A_CALL || kind == CalcException.Kind.NEEDS_ARGS
+        if (kind == CalcException.Kind.NOT_A_CALL
+                || kind == CalcException.Kind.NEEDS_ARGS
                 || kind == CalcException.Kind.BAD_ARGS) {
             String name = leadingWord(section);
-            if (name != null && Builtins.isFunction(name) && !message.contains(Builtins.usage(name))) {
+            if (name != null
+                    && Builtins.isFunction(name)
+                    && !message.contains(Builtins.usage(name))) {
                 message = tr("chat.usage", message, Builtins.usage(name));
             }
         }
@@ -300,7 +329,7 @@ public final class TabController {
         java.util.List<String> tags = new java.util.ArrayList<String>(3);
         String decimal = result.decimal;
         if (command && !result.value.isText()) {
-            if (decimal.endsWith("…")) decimal = decimal.substring(0, decimal.length()-1);
+            if (decimal.endsWith("…")) decimal = decimal.substring(0, decimal.length() - 1);
             decimal = new java.math.BigDecimal(decimal).stripTrailingZeros().toPlainString();
         }
         add(texts, tags, decimal, "decimal");
@@ -312,8 +341,8 @@ public final class TabController {
         labels = tags.toArray(new String[0]);
     }
 
-    private static void add(java.util.List<String> texts, java.util.List<String> tags,
-                            String text, String tag) {
+    private static void add(
+            java.util.List<String> texts, java.util.List<String> tags, String text, String tag) {
         if (!texts.isEmpty() && texts.get(texts.size() - 1).equals(text)) {
             return;
         }

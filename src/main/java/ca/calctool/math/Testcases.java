@@ -10,8 +10,7 @@ public final class Testcases {
     private int passed;
     private final List<String> failures = new ArrayList<>();
 
-    private Testcases() {
-    }
+    private Testcases() {}
 
     private static final class Case {
         final String expr;
@@ -165,12 +164,13 @@ public final class Testcases {
         expectValue(engine, "item(3456)", unit("box", 2), false);
         expectValue(engine, "item(93312)", unit("chest", 1), false);
         expectValue(engine, "item(0)", unit("item", 0), false);
-        expectValue(engine, "item(100,16)", tr("unit.join", unit("stack", 6), unit("item", 4)), false);
+        expectValue(
+                engine, "item(100,16)", tr("unit.join", unit("stack", 6), unit("item", 4)), false);
         expectValue(engine, "stack(100)", unit("stack", 1), false);
         expectError(engine, "item(-1)", "BAD_ARGS");
         expectError(engine, "item(1,100)", "BAD_ARGS");
-
     }
+
     private static String unit(String key, int n) {
         return InventoryText.unit(key, java.math.BigInteger.valueOf(n));
     }
