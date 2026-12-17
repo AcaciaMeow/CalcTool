@@ -1,6 +1,6 @@
 # 构建与移植 CalcTool
 
-[首页](../README.md) · [测试记录](TESTING.md) · [更新测试客户端](DEPLOYMENT.md)
+[首页](../README.md) · [测试记录](TESTING.md)
 
 ## 环境
 

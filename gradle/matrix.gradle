@@ -105,11 +105,11 @@ ext.includeManuals = { Zip archive, List<String> guides ->
     String repo = source_url
     archive.inputs.property('sourceUrl', repo)
     archive.from(rootDir) {
-        include 'README.md', 'docs/BUILDING.md', 'docs/DEPLOYMENT.md', 'docs/TESTING.md'
+        include 'README.md', 'docs/BUILDING.md', 'docs/TESTING.md'
         include guides.collect { name -> "docs/$name".toString() }
         filteringCharset = 'UTF-8'
         filter { String line ->
-            line.replaceAll(/\]\((?:\.\.\/)?((?:src|versions|gradle|deploy|settings|common)(?:[.\/][^)]*)?)\)/) { match, path ->
+            line.replaceAll(/\]\((?:\.\.\/)?((?:src|versions|gradle|settings|common)(?:[.\/][^)]*)?)\)/) { match, path ->
                 def kind = (path =~ /\.[a-z][a-z0-9]*$/) ? 'blob' : 'tree'
                 "]($repo/$kind/main/$path)"
             }

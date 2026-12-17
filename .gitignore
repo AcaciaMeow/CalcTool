@@ -15,9 +15,7 @@ logs/
 *.part
 
 # Personal installations, backups and editor state
-/deploy/instances.txt
-/deploy/backups/
-/deploy/*.lock
+/deploy/
 .env
 .env.*
 .idea/
