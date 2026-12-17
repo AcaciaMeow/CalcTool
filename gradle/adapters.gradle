@@ -1,3 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+
+// The enclosing compilation unit already carries this header.
+ext.javaFragment = { String name ->
+    file("src/modern/templates/${name}.java.in").readLines('UTF-8')
+        .dropWhile { it.isBlank() || it == '// SPDX-License-Identifier: MPL-2.0' }
+        .join('\n')
+}
+
 // Tokens are limited to signatures and expressions that differ across Minecraft versions.
 // Full Java method bodies live alongside the adapters in src/modern/templates.
 ext.modernTokens = { int mc, String loader ->
@@ -35,7 +44,7 @@ ext.modernTokens = { int mc, String loader ->
     [
         FORMAT: oldText ? 'String' : 'net.minecraft.util.FormattedCharSequence',
         PLAIN: oldText ? 'visible' : 'net.minecraft.util.FormattedCharSequence.forward(visible,net.minecraft.network.chat.Style.EMPTY)',
-        LEGACY_FORMAT: mc == 11404 ? file('src/modern/templates/LegacyFormat.java.in').getText('UTF-8') : '',
+        LEGACY_FORMAT: mc == 11404 ? javaFragment('LegacyFormat') : '',
         KEY_ARGS: keyEvent ? 'net.minecraft.client.input.KeyEvent key' : 'int key, int scan, int mods',
         TAB: tab, CONFIRM: confirm, SHIFT: keyEvent ? 'key.hasShiftDown()' : '(mods & 1) != 0',
         RENDER: extract ? 'extractRenderState' : 'render',

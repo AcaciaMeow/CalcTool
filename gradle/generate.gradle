@@ -1,10 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+
 import groovy.json.JsonSlurper
 
+def authors = ['RTTV', 'Emirlol', 'rewrite', 'AcaciaMeow']
+
 def legacyResources = { File out, String loader ->
-    if (loader != 'liteloader') return
+    if (loader == 'forge') {
+        writeJson(new File(out, 'mcmod.info'), [[
+            modid: mod_id, name: 'Calc Tool', version: mod_version, mcversion: '1.12.2',
+            authorList: authors, license: 'MPL-2.0', url: source_url,
+            description: 'Client chat calculator (MPL-2.0).'
+        ]])
+        return
+    }
     writeJson(new File(out, 'litemod.json'), [
         name: 'calctool', displayName: 'Calc Tool', version: mod_version, mcversion: '1.12.2',
-        author: 'RTTV, Emirlol, rewrite', mixinConfigs: ['mixins.calctool.json']
+        author: authors.join(', '), license: 'MPL-2.0', url: source_url,
+        mixinConfigs: ['mixins.calctool.json']
     ])
     writeJson(new File(out, 'mixins.calctool.json'), [
         required: true, package: 'ca.calctool.hooks', compatibilityLevel: 'JAVA_8',
@@ -27,7 +39,7 @@ def modernResources = { File out, String mc, String loader, Properties config, L
     if (loader == 'fabric') {
         writeJson(new File(out, 'fabric.mod.json'), [
             schemaVersion: 1, id: mod_id, name: 'Calc Tool', version: mod_version,
-            authors: ['RTTV', 'Emirlol', 'rewrite'], license: 'MPL-2.0', environment: 'client',
+            authors: authors, license: 'MPL-2.0', contact: [sources: source_url], environment: 'client',
             mixins: ['calctool.mixins.json'],
             depends: [fabricloader: ">=${config.fabric_loader}", minecraft: "=$mc", java: ">=${config.java_release}"]
         ])
@@ -36,7 +48,7 @@ def modernResources = { File out, String mc, String loader, Properties config, L
     boolean neo = loader == 'neoforge'
     String filename = neo ? 'neoforge.mods.toml' : 'mods.toml'
     renderTemplate(file('src/modern/templates/mods.toml.in'), new File(out, "META-INF/$filename"), [
-        VERSION: mod_version, MINECRAFT: mc,
+        VERSION: mod_version, MINECRAFT: mc, AUTHORS: authors.join(', '), SOURCE_URL: source_url,
         LOADER_MIN: (neo ? config.neo_loader : config.forge_version).tokenize('.').first(),
         REQUIRED: neo ? 'type="required"' : 'mandatory=true',
         MIXINS: neo ? '\n[[mixins]]\nconfig="calctool.mixins.json"' : ''
@@ -84,7 +96,7 @@ ext.generateAdapter = { File directory, String mc, String loader, Properties con
             render('CalcTool', [
                 FML_PACKAGE: neo ? 'net.neoforged' : 'net.minecraftforge',
                 MOD_ARGUMENTS: neo ? 'value="calctool",dist=net.neoforged.api.distmarker.Dist.CLIENT' : '"calctool"',
-                CONSTRUCTOR: mc == '1.16.5' ? new File(templates, 'Forge116Constructor.java.in').getText('UTF-8') : ''
+                CONSTRUCTOR: mc == '1.16.5' ? javaFragment('Forge116Constructor') : ''
             ])
         }
         modernResources(resources, mc, loader, config, mixins)

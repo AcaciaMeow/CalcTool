@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 package ca.calctool.math;
 
 import java.math.BigDecimal;

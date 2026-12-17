@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 package net.minecraft.client.gui.components;
 
 // Window-free widget for the packaged ChatMixin handler.

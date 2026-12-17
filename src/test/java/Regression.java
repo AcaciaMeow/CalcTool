@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 import ca.calctool.command.HelpBook;
 import ca.calctool.config.Config;
 import ca.calctool.math.*;

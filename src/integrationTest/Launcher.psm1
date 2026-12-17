@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MPL-2.0
+
 # Helpers for the optional Windows integration checks. All writes go to build/.
 function Get-CalcToolBuild {
     param([string]$Version, [string]$Loader)

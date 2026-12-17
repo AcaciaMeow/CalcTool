@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 plugins {
     id 'java-base'
 }
@@ -69,5 +71,5 @@ tasks.register('bundle', Zip) { archive ->
     destinationDirectory = layout.buildDirectory.dir('distributions')
     from('dist') { include "calctool-${mod_version}-mc*.jar", "calctool-${mod_version}-mc*.litemod", 'SHA256SUMS.txt' }
     includeManuals(archive, ['COMMANDS.md', 'TRANSLATING.md'])
-    from 'LICENSE'
+    from 'LICENSE', 'NOTICE'
 }

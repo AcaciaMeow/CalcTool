@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.impl.launch.knot.Knot;
 

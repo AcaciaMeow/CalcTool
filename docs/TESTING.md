@@ -7,7 +7,7 @@
 | 检查 | 内容 |
 | --- | --- |
 | `test` | 数学 101 项、输入与聊天 135 项、命令 118 项、回归 344 项、语言与帮助 2,806 项 |
-| `buildAndGather` | 编译 23 个目标，检查游戏成员引用、Mixin 注入点、包内语言、许可证与文件清单 |
+| `buildAndGather` | 编译 23 个目标，检查游戏成员引用、Mixin 注入点、包内语言、MPL-2.0 声明、源码地址、`LICENSE`、`NOTICE` 和文件清单 |
 | `testKeys` | 用 6 个 26.x Fabric 成品及对应的原版按键事件检查 Tab、回车、Shift 和帮助导航 |
 | `src/integrationTest/Test-Fabric.ps1` | 在独立目录用 Fabric Knot 加载聊天类、预览和帮助导航 |
 | `src/integrationTest/Test-ForgePacks.ps1` | 用 1.16.5、1.18.2、1.20.1 的原版客户端读取 Forge 包内资源格式 |

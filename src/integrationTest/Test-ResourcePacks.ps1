@@ -1,4 +1,6 @@
 #requires -Version 7
+# SPDX-License-Identifier: MPL-2.0
+
 param([Parameter(Mandatory)][string]$InstanceJson)
 $ErrorActionPreference = 'Stop'
 Import-Module "$PSScriptRoot/Launcher.psm1"

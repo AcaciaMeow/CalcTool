@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 package ca.calctool.command;
 
 import ca.calctool.config.Config;

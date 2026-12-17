@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 // Applied once per Minecraft version. The two loaders for the same version share
 // the named client signatures, but never write to the same adapter directory.
 def mc = project.name
@@ -41,6 +43,7 @@ loadersForVersion.each { String loader ->
     def generate = tasks.register("generate$label") {
         inputs.files('gradle.properties', root.file('gradle/adapters.gradle'), root.file('gradle/generate.gradle'))
         inputs.property('release', root.mod_version)
+        inputs.property('sourceUrl', root.source_url)
         inputs.dir(root.file(legacy ? 'src/legacy/templates' : 'src/modern/templates'))
         if (legacy) inputs.dir(root.file('src/main/resources'))
         outputs.dir(dir)
@@ -89,7 +92,8 @@ loadersForVersion.each { String loader ->
         dependsOn generate
         archiveFileName = root.artifactName(mc, loader, loader == 'liteloader' ? 'litemod' : 'jar')
         destinationDirectory = layout.buildDirectory.dir('libs')
-        from classes, root.coreClasses, new File(dir, 'resources'), root.file('LICENSE')
+        from classes, root.coreClasses, new File(dir, 'resources')
+        from root.file('LICENSE'), root.file('NOTICE')
         if (!legacy) from root.file('src/main/resources')
         if (!legacy && loader == 'forge') manifest.attributes('MixinConfigs': 'calctool.mixins.json')
     }

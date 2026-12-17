@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 package calctooltest;
 
 import java.io.File;

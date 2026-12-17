@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 public CalcTool() {
         net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(
             net.minecraftforge.fml.ExtensionPoint.DISPLAYTEST,

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 import net.minecraftforge.srgutils.*;
 
 import org.objectweb.asm.*;

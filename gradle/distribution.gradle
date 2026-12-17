@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+
 import groovy.json.JsonSlurper
 import java.util.zip.ZipFile
 
@@ -6,7 +8,7 @@ import java.util.zip.ZipFile
 def output = layout.buildDirectory.dir('translation-kit').get().asFile
 def sourceLang = file('src/main/resources/assets/calctool/lang')
 def dist = file('dist')
-def license = file('LICENSE')
+def notices = [file('LICENSE'), file('NOTICE')]
 def verify = tasks.register('verifyPackages') {
     group = 'verification'
     description = 'Check packaged language files and build one resource pack per Minecraft version.'
@@ -14,10 +16,12 @@ def verify = tasks.register('verifyPackages') {
     inputs.dir(dist)
     inputs.dir(sourceLang)
     inputs.files(subprojects.collect { it.file('gradle.properties') })
-    inputs.file(license)
+    inputs.files(notices)
+    inputs.property('sourceUrl', source_url)
     outputs.dir(output)
     doLast {
         buildFiles.delete { delete output }
+        def expectedNotices = notices.collectEntries { [(it.name): it.getText('UTF-8')] }
         def hashes = new TreeMap()
         subprojects.each { p ->
             String mc = p.name
@@ -41,7 +45,9 @@ def verify = tasks.register('verifyPackages') {
                         if (!entry) throw new GradleException("$name is missing $path")
                         zip.getInputStream(entry).withCloseable { it.getText('UTF-8') }
                     }
-                    if (read('LICENSE') != license.getText('UTF-8')) throw new GradleException("Wrong license in $name")
+                    expectedNotices.each { path, expected ->
+                        if (read(path) != expected) throw new GradleException("Incorrect $path in $name")
+                    }
                     zip.entries().each { entry ->
                         def path = entry.name
                         if (path.endsWith('.class') && (!path.startsWith('ca/calctool/') ||
@@ -52,15 +58,22 @@ def verify = tasks.register('verifyPackages') {
                     }
                     if (loader == 'fabric') {
                         def metadata = new JsonSlurper().parseText(read('fabric.mod.json'))
-                        if (metadata.id != mod_id || metadata.version != mod_version || metadata.depends.minecraft != "=$mc") {
+                        if (metadata.id != mod_id || metadata.version != mod_version || metadata.depends.minecraft != "=$mc" ||
+                                metadata.license != 'MPL-2.0' || metadata.contact?.sources != source_url) {
                             throw new GradleException("Incorrect Fabric metadata in $name")
                         }
-                    } else if (loader == 'liteloader') {
-                        def metadata = new JsonSlurper().parseText(read('litemod.json'))
-                        if (metadata.version != mod_version || metadata.mcversion != mc) throw new GradleException(name)
-                    } else if (mc != '1.12.2') {
+                    } else if (mc == '1.12.2') {
+                        def json = new JsonSlurper()
+                        def metadata = loader == 'liteloader' ? json.parseText(read('litemod.json')) :
+                            json.parseText(read('mcmod.info')).first()
+                        if (metadata.version != mod_version || metadata.mcversion != mc ||
+                                metadata.license != 'MPL-2.0' || metadata.url != source_url) {
+                            throw new GradleException("Incorrect legacy metadata in $name")
+                        }
+                    } else {
                         String toml = read(loader == 'forge' ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml')
-                        if (!toml.contains("version=\"$mod_version\"") || !toml.contains("versionRange=\"[$mc]\"")) {
+                        if (!toml.contains("version=\"$mod_version\"") || !toml.contains("versionRange=\"[$mc]\"") ||
+                                !toml.readLines().contains('license="MPL-2.0"') || !toml.contains("displayURL=\"$source_url\"")) {
                             throw new GradleException("Incorrect loader metadata in $name")
                         }
                     }
@@ -97,6 +110,7 @@ tasks.register('translationKit', Zip) {
     description = 'Export a template language resource pack for every supported Minecraft version.'
     dependsOn verify
     from output
+    from 'LICENSE', 'NOTICE'
     // The kit is standalone. Its root has neither the project README nor the build guide.
     from('docs/TRANSLATING.md') {
         filteringCharset = 'UTF-8'
