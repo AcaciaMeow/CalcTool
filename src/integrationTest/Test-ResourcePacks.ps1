@@ -6,17 +6,19 @@ $ErrorActionPreference = 'Stop'
 Import-Module "$PSScriptRoot/Launcher.psm1"
 
 $profile = Get-Item -LiteralPath $InstanceJson
-$libraries = (Get-Content -Raw -LiteralPath $profile.FullName | ConvertFrom-Json).libraries
+$metadata = Get-Content -Raw -LiteralPath $profile.FullName | ConvertFrom-Json
+$mc = $metadata.clientVersion ?? ($profile.BaseName -replace ' Fabric$', '')
+if ($mc -notmatch '^26\.\d+(?:\.\d+)?$') { throw "Expected a 26.x Fabric profile, got $mc" }
 $homeDir = $profile.Directory.Parent.Parent.FullName
 $root = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
-$mod = Get-CalcToolBuild '26.4' fabric
-$classpath = @($mod, "$root/.gradle/minecraft/26.4.jar")
-$classpath += Get-LauncherLibraries -Root "$homeDir/libraries" -Libraries $libraries
+$mod = Get-CalcToolBuild $mc fabric
+$classpath = @($mod, "$root/.gradle/minecraft/$mc.jar")
+$classpath += Get-LauncherLibraries -Root "$homeDir/libraries" -Libraries $metadata.libraries
 
 $version = (Get-Content -Raw -LiteralPath "$root/gradle.properties" | ConvertFrom-StringData).mod_version
 $kit = "$root/build/gradle/distributions/CalcTool-$version-translation-kit.zip"
 if (!(Test-Path -LiteralPath $kit)) { throw 'Run gradlew translationKit first' }
-$work = New-Item -ItemType Directory -Force -Path "$root/build/gradle/integration/resource-packs"
+$work = New-Item -ItemType Directory -Force -Path "$root/build/gradle/integration/resource-packs/$mc"
 Push-Location -LiteralPath $work.FullName
 try {
     $options = @('-Djava.awt.headless=true', '-Dfile.encoding=UTF-8', "-Djava.io.tmpdir=$work")

@@ -7,13 +7,19 @@
 | 检查 | 内容 |
 | --- | --- |
 | `test` | 数学 101 项、输入与聊天 135 项、命令 118 项、回归 344 项、语言与帮助 2,806 项 |
-| `buildAndGather` | 编译 23 个目标，检查游戏成员引用、Mixin 注入点、包内语言、MPL-2.0 声明、源码地址、`LICENSE`、`NOTICE` 和文件清单 |
-| `testKeys` | 用 6 个 26.x Fabric 成品及对应的原版按键事件检查 Tab、回车、Shift 和帮助导航 |
+| `buildAndGather` | 编译 24 个目标，检查游戏成员引用、Mixin 注入点、包内语言、MPL-2.0 声明、源码地址、`LICENSE`、`NOTICE` 和文件清单 |
+| `testKeys` | 用 7 个 26.x Fabric 成品及对应的原版按键事件检查 Tab、回车、Shift 和帮助导航 |
 | `src/integrationTest/Test-Fabric.ps1` | 在独立目录用 Fabric Knot 加载聊天类、预览和帮助导航 |
 | `src/integrationTest/Test-ForgePacks.ps1` | 用 1.16.5、1.18.2、1.20.1 的原版客户端读取 Forge 包内资源格式 |
-| `src/integrationTest/Test-ResourcePacks.ps1` | 用 26.4 的资源管理器读取模板，检查语言覆盖、缺项回退和切换语言 |
+| `src/integrationTest/Test-ResourcePacks.ps1` | 用对应 26.x 客户端的资源管理器读取同版本模板，检查语言覆盖、缺项回退和切换语言 |
 
 下表和后续 Alpha 记录保留了原发布版的测试条件与结果。新构建会在每个版本的 `verifyFabric` 或相应加载器任务中重新检查引用。完整游戏渲染、联机及第三方模组共存仍需实机确认。
+
+## 26.4.1 Fabric 适配
+
+选择 26.4.1 的 Fabric 实例运行 `Test-Fabric.ps1 -Version 26.4.1`，再用该实例的 JSON 运行 `Test-ResourcePacks.ps1`。检查聊天输入、补全、帮助导航、语言切换和回退。26.4 与 26.4.1 的资源格式均为 104.0，各自使用独立的模组包和翻译模板。
+
+已在 Java 25 和 Fabric Loader 0.20.1 下完成无窗口验证。成品通过 130 个游戏引用与注入点检查，Tab、Shift+Tab、回车和小键盘回车均通过测试。26.4 与 26.4.1 分别加载了对应的 104.0 模板，并通过中文覆盖、法语局部翻译、意大利语缺项回退和切回中文的检查。
 
 ## 5.0.0-alpha.9 发布前记录
 

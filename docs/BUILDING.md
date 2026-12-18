@@ -55,7 +55,7 @@ $env:LITELOADER_JAR = 'D:\libs\liteloader-1.12.2-SNAPSHOT.jar'
 
 ```powershell
 .\gradlew.bat testKeys                 # 全部 26.x 按键
-.\gradlew.bat :26.3:testKeys           # 只测一个版本
+.\gradlew.bat :26.4.1:testKeys         # 只测一个版本
 .\gradlew.bat translationKit           # 校验全部包内语言，生成资源包模板 ZIP
 ```
 
@@ -66,10 +66,12 @@ $clients = 'D:\游戏实例'
 ./src/integrationTest/Test-Fabric.ps1 -Instances $clients
 ./src/integrationTest/Test-Fabric.ps1 -Instances $clients -NewLoader
 ./src/integrationTest/Test-ForgePacks.ps1 -Libraries "$clients/模组端/libraries"
-./src/integrationTest/Test-ResourcePacks.ps1 -InstanceJson "$clients/高版本/versions/26.4 Fabric/26.4 Fabric.json"
+./src/integrationTest/Test-ResourcePacks.ps1 -InstanceJson "$clients/高版本/versions/26.4.1 Fabric/26.4.1 Fabric.json"
 ```
 
 `Test-Fabric.ps1` 可加 `-Version '1.16.5,1.18.2'` 缩小范围。默认按 `<版本号> Fabric.json` 查找实例，26.1、26.1.1、26.2 复用 26.1.2 的依赖表，游戏 JAR 仍按版本读取。`-NewLoader` 用 1.18.2 实例的加载器测试原本使用旧 Loader 的三个目标。Forge 检查读取与 `libraries/` 同级的 `versions/<版本号> Forge/`。
+
+`Test-ResourcePacks.ps1` 优先读取启动器 JSON 的 `clientVersion`，缺失时按 `<版本号> Fabric.json` 识别。测试会用对应的客户端加载同版本的翻译模板。
 
 ## 从旧版构建脚本迁移
 

@@ -13,7 +13,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.zip.ZipFile;
 
-/** Integration test using the actual 26.4 client pack manager. No game window or user packs. */
+/** Integration test using the selected 26.x client pack manager. No game window or user packs. */
 public class ResourcePacks {
     static PathPackResources pack(Path path) {
         return new PathPackResources(
@@ -67,9 +67,13 @@ public class ResourcePacks {
         Files.writeString(
                 pack.resolve(folder + "zh_cn.json"), "{\"calctool.preview.fraction\":\"分数测试\"}");
         if (args.length > 1) {
-            try (ZipFile kit = new ZipFile(args[1]);
-                    var stream = kit.getInputStream(kit.getEntry("CalcTool-26.4/pack.mcmeta"))) {
-                Files.copy(stream, pack.resolve("pack.mcmeta"));
+            String mc = net.minecraft.SharedConstants.getCurrentVersion().id();
+            try (ZipFile kit = new ZipFile(args[1])) {
+                var entry = kit.getEntry("CalcTool-" + mc + "/pack.mcmeta");
+                if (entry == null) throw new AssertionError("Missing translation template for " + mc);
+                try (var stream = kit.getInputStream(entry)) {
+                    Files.copy(stream, pack.resolve("pack.mcmeta"));
+                }
             }
             try (var template = pack(pack)) {
                 var metadata =
@@ -77,7 +81,7 @@ public class ResourcePacks {
                                 net.minecraft.server.packs.metadata.pack.PackMetadataSection
                                         .CLIENT_TYPE);
                 if (metadata == null) throw new AssertionError("Template metadata");
-                System.out.println("Template PASS " + metadata.supportedFormats());
+                System.out.println("Template PASS " + mc + " " + metadata.supportedFormats());
             }
         }
         Lang.bind(I18n::get);
